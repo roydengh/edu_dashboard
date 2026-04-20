@@ -15,7 +15,7 @@ import {
   DialogFooter,
   DialogClose,
 } from "@my-better-t-app/ui/components/dialog";
-import { FolderIcon, FileIcon, ArrowLeft, Upload, Download, GraduationCap } from "lucide-react";
+import { FolderIcon, FileIcon, ArrowLeft, Upload, Download, GraduationCap, Beaker, Briefcase, Globe, Palette, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { getFolders } from "@/app/actions/folders";
 import { getFiles } from "@/app/actions/files";
@@ -24,10 +24,69 @@ import { seedIfEmpty } from "@/app/actions/seed";
 type Folder = { id: string; name: string; parentId: string | null; createdAt: Date; updatedAt: Date };
 type FileItem = { id: string; name: string; originalName: string; mimeType: string; size: number; folderId: string | null; uploadedBy: string | null; createdAt: Date };
 
+const STREAM_SUBJECTS: Record<string, { label: string; icon: React.ComponentType<{ className?: string }>; subjects: string[] }> = {
+  A: {
+    label: "Science",
+    icon: Beaker,
+    subjects: [
+      "Mathematics",
+      "Physical Sciences",
+      "Life Sciences",
+      "English Home Language",
+      "Afrikaans First Additional Language",
+      "Life Orientation",
+    ],
+  },
+  B: {
+    label: "Commerce",
+    icon: Briefcase,
+    subjects: [
+      "Accounting",
+      "Business Studies",
+      "Economics",
+      "Mathematical Literacy",
+      "English Home Language",
+      "Afrikaans First Additional Language",
+      "Life Orientation",
+    ],
+  },
+  C: {
+    label: "Social Sciences",
+    icon: Globe,
+    subjects: [
+      "History",
+      "Geography",
+      "Religious Studies",
+      "Mathematical Literacy",
+      "English Home Language",
+      "Afrikaans First Additional Language",
+      "Life Orientation",
+    ],
+  },
+  D: {
+    label: "Arts & Technical",
+    icon: Palette,
+    subjects: [
+      "Visual Arts",
+      "Music",
+      "Dance Studies",
+      "Dramatic Arts",
+      "Design",
+      "Consumer Studies",
+      "Hospitality Studies",
+      "Tourism",
+      "English Home Language",
+      "Afrikaans First Additional Language",
+      "Life Orientation",
+    ],
+  },
+};
+
 const downloadedThisSession = new Set<string>();
 
 export default function StudentPage() {
   const [grade, setGrade] = useState<string | null>(null);
+  const [stream, setStream] = useState<string | null>(null);
   const [gradeLoaded, setGradeLoaded] = useState(false);
   const [currentFolderId, setCurrentFolderId] = useState<string | null>(null);
   const [folderPath, setFolderPath] = useState<{ id: string | null; name: string }[]>([{ id: null, name: "Subjects" }]);
@@ -41,8 +100,10 @@ export default function StudentPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const saved = sessionStorage.getItem("studentGrade");
-    if (saved) setGrade(saved);
+    const savedGrade = sessionStorage.getItem("studentGrade");
+    const savedStream = sessionStorage.getItem("studentStream");
+    if (savedGrade) setGrade(savedGrade);
+    if (savedStream) setStream(savedStream);
     setGradeLoaded(true);
   }, []);
 
@@ -50,6 +111,32 @@ export default function StudentPage() {
     setGrade(g);
     sessionStorage.setItem("studentGrade", g);
   }
+
+  function selectStream(s: string) {
+    setStream(s);
+    sessionStorage.setItem("studentStream", s);
+  }
+
+  function changeStream() {
+    setStream(null);
+    sessionStorage.removeItem("studentStream");
+    setCurrentFolderId(null);
+    setFolderPath([{ id: null, name: "Subjects" }]);
+  }
+
+  function changeGrade() {
+    setGrade(null);
+    setStream(null);
+    sessionStorage.removeItem("studentGrade");
+    sessionStorage.removeItem("studentStream");
+    setCurrentFolderId(null);
+    setFolderPath([{ id: null, name: "Subjects" }]);
+  }
+
+  const streamSubjects = stream ? STREAM_SUBJECTS[stream]?.subjects ?? [] : [];
+  const filteredFolders = folders.filter(
+    (f) => f.parentId !== null || streamSubjects.length === 0 || streamSubjects.includes(f.name)
+  );
 
   const canUpload = folderPath.length >= 3 && folders.length === 0;
 
@@ -70,8 +157,10 @@ export default function StudentPage() {
   }, []);
 
   useEffect(() => {
-    loadContent(currentFolderId);
-  }, [currentFolderId, loadContent]);
+    if (grade && stream) {
+      loadContent(currentFolderId);
+    }
+  }, [currentFolderId, loadContent, grade, stream]);
 
   function navigateToFolder(folder: Folder) {
     setCurrentFolderId(folder.id);
@@ -165,14 +254,60 @@ export default function StudentPage() {
             ))}
           </div>
         </div>
+      ) : !stream ? (
+        <div className="flex flex-col items-center justify-center min-h-[80vh] px-4">
+          <div className="text-center mb-10">
+            <h1 className="text-3xl font-bold tracking-tight mb-2">Select Your Stream</h1>
+            <p className="text-muted-foreground">
+              Grade {grade} &mdash; choose your subject stream
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full max-w-3xl">
+            {Object.entries(STREAM_SUBJECTS).map(([key, { label, icon: Icon, subjects }]) => (
+              <button key={key} onClick={() => selectStream(key)} className="group">
+                <Card className="h-full transition-colors hover:bg-accent/50 cursor-pointer">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-lg">
+                      <Icon className="size-5" />
+                      Stream {key} &mdash; {label}
+                    </CardTitle>
+                    <CardDescription className="mt-2">
+                      <span className="text-xs leading-relaxed">
+                        {subjects.join(" · ")}
+                      </span>
+                    </CardDescription>
+                  </CardHeader>
+                </Card>
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={changeGrade}
+            className="mt-6 text-sm text-muted-foreground hover:text-foreground flex items-center gap-1"
+          >
+            <RotateCcw className="size-3.5" /> Change Grade
+          </button>
+        </div>
       ) : (
       <>
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
           <h1 className="text-xl font-bold">Student View</h1>
           <span className="text-sm bg-primary/10 text-primary px-2 py-0.5 rounded-none font-medium">
-            Grade {grade}
+            Grade {grade} · Stream {stream} ({STREAM_SUBJECTS[stream]?.label})
           </span>
+          <button
+            onClick={changeStream}
+            className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
+          >
+            <RotateCcw className="size-3" /> Stream
+          </button>
+          <button
+            onClick={changeGrade}
+            className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
+          >
+            <RotateCcw className="size-3" /> Grade
+          </button>
         </div>
         {canUpload && (
           <Dialog open={uploadOpen} onOpenChange={(open) => {
@@ -260,7 +395,7 @@ export default function StudentPage() {
       )}
 
       <div className="grid gap-2">
-        {folders.map((folder) => (
+        {filteredFolders.map((folder) => (
           <button
             key={folder.id}
             onClick={() => navigateToFolder(folder)}
@@ -300,7 +435,7 @@ export default function StudentPage() {
           </div>
         ))}
 
-        {folders.length === 0 && files.length === 0 && !loading && (
+        {filteredFolders.length === 0 && files.length === 0 && !loading && (
           <div className="text-center py-12 text-muted-foreground">
             <FolderIcon className="size-12 mx-auto mb-3 opacity-50" />
             <p className="text-sm">This folder is empty</p>

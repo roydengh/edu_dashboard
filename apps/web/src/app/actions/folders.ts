@@ -23,7 +23,7 @@ export async function createFolder(name: string, parentId: string | null) {
   await db.insert(folders).values({
     id,
     name,
-    parentId,
+    parentId: parentId || null,
     createdAt: new Date(),
     updatedAt: new Date(),
   });
