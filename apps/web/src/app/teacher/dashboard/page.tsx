@@ -27,6 +27,8 @@ import {
   Download,
   Users,
   Database,
+  Layers,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -41,7 +43,16 @@ import {
   deleteFile,
 } from "@/app/actions/files";
 import { logoutTeacher, checkTeacherAuth } from "@/app/actions/auth";
-import { seedSubjectFolders, clearAllFolders, seedIfEmpty } from "@/app/actions/seed";
+import { seedSubjectFolders, clearAllFolders, seedIfEmpty, SUBJECTS } from "@/app/actions/seed";
+import {
+  getStreams,
+  createStream,
+  deleteStream,
+  addSubjectToStream,
+  removeSubjectFromStream,
+  seedDefaultStreams,
+  type StreamWithSubjects,
+} from "@/app/actions/streams";
 
 type Folder = { id: string; name: string; parentId: string | null; createdAt: Date; updatedAt: Date };
 type FileWithCount = { id: string; name: string; originalName: string; mimeType: string; size: number; folderId: string | null; uploadedBy: string | null; createdAt: Date; submissionCount: number };
@@ -53,6 +64,7 @@ export default function TeacherDashboard() {
   const [folders, setFolders] = useState<Folder[]>([]);
   const [files, setFiles] = useState<FileWithCount[]>([]);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<"files" | "streams">("files");
 
   const [newFolderName, setNewFolderName] = useState("");
   const [newFolderOpen, setNewFolderOpen] = useState(false);
@@ -60,6 +72,14 @@ export default function TeacherDashboard() {
   const [renameTarget, setRenameTarget] = useState<{ id: string; name: string; type: "folder" } | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [streamsData, setStreamsData] = useState<StreamWithSubjects[]>([]);
+  const [newStreamOpen, setNewStreamOpen] = useState(false);
+  const [newStreamKey, setNewStreamKey] = useState("");
+  const [newStreamName, setNewStreamName] = useState("");
+  const [newStreamIcon, setNewStreamIcon] = useState("Beaker");
+  const [addSubjectStreamId, setAddSubjectStreamId] = useState<string | null>(null);
+  const [selectedSubject, setSelectedSubject] = useState("");
 
   const loadContent = useCallback(async (folderId: string | null) => {
     setLoading(true);
@@ -77,6 +97,15 @@ export default function TeacherDashboard() {
     setLoading(false);
   }, []);
 
+  const loadStreams = useCallback(async () => {
+    try {
+      const data = await getStreams();
+      setStreamsData(data);
+    } catch {
+      toast.error("Failed to load streams");
+    }
+  }, []);
+
   useEffect(() => {
     checkTeacherAuth().then((auth) => {
       if (!auth) {
@@ -84,8 +113,9 @@ export default function TeacherDashboard() {
         return;
       }
       loadContent(currentFolderId);
+      loadStreams();
     });
-  }, [currentFolderId, loadContent, router]);
+  }, [currentFolderId, loadContent, loadStreams, router]);
 
   function navigateToFolder(folder: Folder) {
     setCurrentFolderId(folder.id);
@@ -182,6 +212,64 @@ export default function TeacherDashboard() {
     loadContent(null);
   }
 
+  async function handleSeedStreams() {
+    const result = await seedDefaultStreams();
+    if (result.success) {
+      toast.success(`Created ${result.count} default streams`);
+      loadStreams();
+    } else {
+      toast.error(result.error);
+    }
+  }
+
+  async function handleCreateStream() {
+    if (!newStreamKey.trim() || !newStreamName.trim()) return;
+    const result = await createStream(newStreamKey.trim(), newStreamName.trim(), newStreamIcon);
+    if (result.success) {
+      toast.success("Stream created");
+      setNewStreamOpen(false);
+      setNewStreamKey("");
+      setNewStreamName("");
+      setNewStreamIcon("Beaker");
+      loadStreams();
+    } else {
+      toast.error(result.error);
+    }
+  }
+
+  async function handleDeleteStream(id: string, name: string) {
+    if (!confirm(`Delete stream "${name}" and all its subject assignments?`)) return;
+    const result = await deleteStream(id);
+    if (result.success) {
+      toast.success("Stream deleted");
+      loadStreams();
+    } else {
+      toast.error(result.error);
+    }
+  }
+
+  async function handleAddSubject(streamId: string, subjectName: string) {
+    const result = await addSubjectToStream(streamId, subjectName);
+    if (result.success) {
+      toast.success(`Added "${subjectName}"`);
+      setSelectedSubject("");
+      setAddSubjectStreamId(null);
+      loadStreams();
+    } else {
+      toast.error(result.error);
+    }
+  }
+
+  async function handleRemoveSubject(streamId: string, subjectName: string) {
+    const result = await removeSubjectFromStream(streamId, subjectName);
+    if (result.success) {
+      toast.success(`Removed "${subjectName}"`);
+      loadStreams();
+    } else {
+      toast.error(result.error);
+    }
+  }
+
   function formatFileSize(bytes: number) {
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -210,40 +298,21 @@ export default function TeacherDashboard() {
       <div className="flex items-center justify-between mb-4">
         <h1 className="text-xl font-bold">Teacher Dashboard</h1>
         <div className="flex items-center gap-2">
-          <label className="inline-flex">
-            <input ref={fileInputRef} type="file" className="hidden" onChange={handleUpload} />
-            <Button variant="outline" size="sm" className="min-h-[44px] cursor-pointer">
-              <Upload className="size-4" /> Upload
-            </Button>
-          </label>
-          <Dialog open={newFolderOpen} onOpenChange={setNewFolderOpen}>
-            <DialogTrigger render={<Button variant="outline" size="sm" className="min-h-[44px]" />}>
-              <Plus className="size-4" /> New Folder
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Create Folder</DialogTitle>
-                <DialogDescription>Enter a name for the new folder</DialogDescription>
-              </DialogHeader>
-              <div className="grid gap-3 py-2">
-                <div className="grid gap-1.5">
-                  <Label htmlFor="folder-name">Name</Label>
-                  <Input
-                    id="folder-name"
-                    value={newFolderName}
-                    onChange={(e) => setNewFolderName(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && handleCreateFolder()}
-                    autoFocus
-                  />
-                </div>
-              </div>
-              <DialogFooter>
-                <Button onClick={handleCreateFolder} disabled={!newFolderName.trim()}>Create</Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-          <Button variant="ghost" size="sm" onClick={handleClearAll} className="min-h-[44px] text-destructive hover:text-destructive">
-            <Trash2 className="size-4" /> Clear All
+          <Button
+            variant={activeTab === "files" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setActiveTab("files")}
+            className="min-h-[44px]"
+          >
+            <FolderIcon className="size-4" /> Files
+          </Button>
+          <Button
+            variant={activeTab === "streams" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setActiveTab("streams")}
+            className="min-h-[44px]"
+          >
+            <Layers className="size-4" /> Manage Streams
           </Button>
           <Button variant="ghost" size="sm" onClick={handleLogout} className="min-h-[44px]">
             <LogOut className="size-4" /> Logout
@@ -251,138 +320,345 @@ export default function TeacherDashboard() {
         </div>
       </div>
 
-      <div className="flex items-center gap-1 text-sm mb-4 flex-wrap">
-        {folderPath.map((item, index) => (
-          <span key={item.id ?? "root"} className="flex items-center gap-1">
-            {index > 0 && <span className="text-muted-foreground mx-1">/</span>}
-            <button
-              onClick={() => navigateToPathIndex(index)}
-              className="hover:underline text-foreground disabled:opacity-100"
-              disabled={index === folderPath.length - 1}
-            >
-              {item.name}
-            </button>
-          </span>
-        ))}
-      </div>
-
-      {currentFolderId && (
-        <button
-          onClick={navigateUp}
-          className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-3 min-h-[44px] px-1"
-        >
-          <ArrowLeft className="size-4" /> Back
-        </button>
-      )}
-
-      <div className="grid gap-2">
-        {folders.map((folder) => (
-          <div
-            key={folder.id}
-            className="flex items-center justify-between p-3 border rounded-none hover:bg-accent/50 transition-colors"
-          >
-            <button
-              onClick={() => navigateToFolder(folder)}
-              className="flex items-center gap-3 flex-1 text-left min-h-[44px]"
-            >
-              <FolderIcon className="size-5 text-amber-500 shrink-0" />
-              <span className="font-medium">{folder.name}</span>
-            </button>
-            <div className="flex items-center gap-1">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => {
-                  setRenameTarget({ id: folder.id, name: folder.name, type: "folder" });
-                  setRenameValue(folder.name);
-                  setRenameOpen(true);
-                }}
-                className="min-w-[44px] min-h-[44px]"
-              >
-                <Pencil className="size-3.5" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => handleDeleteFolder(folder.id)}
-                className="min-w-[44px] min-h-[44px] text-destructive hover:text-destructive"
-              >
-                <Trash2 className="size-3.5" />
+      {activeTab === "files" ? (
+        <>
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-1 text-sm flex-wrap">
+              {folderPath.map((item, index) => (
+                <span key={item.id ?? "root"} className="flex items-center gap-1">
+                  {index > 0 && <span className="text-muted-foreground mx-1">/</span>}
+                  <button
+                    onClick={() => navigateToPathIndex(index)}
+                    className="hover:underline text-foreground disabled:opacity-100"
+                    disabled={index === folderPath.length - 1}
+                  >
+                    {item.name}
+                  </button>
+                </span>
+              ))}
+            </div>
+            <div className="flex items-center gap-2">
+              <label className="inline-flex">
+                <input ref={fileInputRef} type="file" className="hidden" onChange={handleUpload} />
+                <Button variant="outline" size="sm" className="min-h-[44px] cursor-pointer">
+                  <Upload className="size-4" /> Upload
+                </Button>
+              </label>
+              <Dialog open={newFolderOpen} onOpenChange={setNewFolderOpen}>
+                <DialogTrigger render={<Button variant="outline" size="sm" className="min-h-[44px]" />}>
+                  <Plus className="size-4" /> New Folder
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Create Folder</DialogTitle>
+                    <DialogDescription>Enter a name for the new folder</DialogDescription>
+                  </DialogHeader>
+                  <div className="grid gap-3 py-2">
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="folder-name">Name</Label>
+                      <Input
+                        id="folder-name"
+                        value={newFolderName}
+                        onChange={(e) => setNewFolderName(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && handleCreateFolder()}
+                        autoFocus
+                      />
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button onClick={handleCreateFolder} disabled={!newFolderName.trim()}>Create</Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+              <Button variant="ghost" size="sm" onClick={handleClearAll} className="min-h-[44px] text-destructive hover:text-destructive">
+                <Trash2 className="size-4" /> Clear All
               </Button>
             </div>
           </div>
-        ))}
 
-        {files.map((file) => (
-          <div
-            key={file.id}
-            className="flex items-center justify-between p-3 border rounded-none hover:bg-accent/50 transition-colors"
-          >
-            <div className="flex items-center gap-3 flex-1 min-w-0">
-              <FileIcon className="size-5 text-blue-500 shrink-0" />
-              <div className="min-w-0">
-                <p className="font-medium truncate">{file.originalName}</p>
-                <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                  <span>{formatFileSize(file.size)}</span>
-                  <span>{formatDate(file.createdAt)}</span>
-                  <span className="flex items-center gap-1">
-                    <Users className="size-3" />
-                    {file.submissionCount} {file.submissionCount === 1 ? "submission" : "submissions"}
-                  </span>
+          {currentFolderId && (
+            <button
+              onClick={navigateUp}
+              className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-3 min-h-[44px] px-1"
+            >
+              <ArrowLeft className="size-4" /> Back
+            </button>
+          )}
+
+          <div className="grid gap-2">
+            {folders.map((folder) => (
+              <div
+                key={folder.id}
+                className="flex items-center justify-between p-3 border rounded-none hover:bg-accent/50 transition-colors"
+              >
+                <button
+                  onClick={() => navigateToFolder(folder)}
+                  className="flex items-center gap-3 flex-1 text-left min-h-[44px]"
+                >
+                  <FolderIcon className="size-5 text-amber-500 shrink-0" />
+                  <span className="font-medium">{folder.name}</span>
+                </button>
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => {
+                      setRenameTarget({ id: folder.id, name: folder.name, type: "folder" });
+                      setRenameValue(folder.name);
+                      setRenameOpen(true);
+                    }}
+                    className="min-w-[44px] min-h-[44px]"
+                  >
+                    <Pencil className="size-3.5" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => handleDeleteFolder(folder.id)}
+                    className="min-w-[44px] min-h-[44px] text-destructive hover:text-destructive"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
                 </div>
               </div>
-            </div>
-            <div className="flex items-center gap-1">
-              <a href={`/api/download/${file.id}`}>
-                <Button variant="ghost" size="icon-sm" className="min-w-[44px] min-h-[44px]">
-                  <Download className="size-3.5" />
-                </Button>
-              </a>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => handleDeleteFile(file.id)}
-                className="min-w-[44px] min-h-[44px] text-destructive hover:text-destructive"
+            ))}
+
+            {files.map((file) => (
+              <div
+                key={file.id}
+                className="flex items-center justify-between p-3 border rounded-none hover:bg-accent/50 transition-colors"
               >
-                <Trash2 className="size-3.5" />
-              </Button>
+                <div className="flex items-center gap-3 flex-1 min-w-0">
+                  <FileIcon className="size-5 text-blue-500 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="font-medium truncate">{file.originalName}</p>
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                      <span>{formatFileSize(file.size)}</span>
+                      <span>{formatDate(file.createdAt)}</span>
+                      <span className="flex items-center gap-1">
+                        <Users className="size-3" />
+                        {file.submissionCount} {file.submissionCount === 1 ? "submission" : "submissions"}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1">
+                  <a href={`/api/download/${file.id}`}>
+                    <Button variant="ghost" size="icon-sm" className="min-w-[44px] min-h-[44px]">
+                      <Download className="size-3.5" />
+                    </Button>
+                  </a>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => handleDeleteFile(file.id)}
+                    className="min-w-[44px] min-h-[44px] text-destructive hover:text-destructive"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </div>
+              </div>
+            ))}
+
+            {folders.length === 0 && files.length === 0 && !loading && (
+              <div className="text-center py-12 text-muted-foreground">
+                <FolderIcon className="size-12 mx-auto mb-3 opacity-50" />
+                <p className="text-sm font-medium mb-1">No folders yet</p>
+                <p className="text-xs mb-4">Populate with SA Grade 10-12 subject folders, or create your own.</p>
+                <div className="flex items-center justify-center gap-2">
+                  <Button variant="default" size="sm" onClick={handleSeed} className="min-h-[44px]">
+                    <Database className="size-4" /> Setup Subjects
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Rename Folder</DialogTitle>
+                <DialogDescription>Enter a new name for this folder</DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-3 py-2">
+                <Input
+                  value={renameValue}
+                  onChange={(e) => setRenameValue(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handleRename()}
+                  autoFocus
+                />
+              </div>
+              <DialogFooter>
+                <Button onClick={handleRename} disabled={!renameValue.trim()}>Rename</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </>
+      ) : (
+        <>
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-sm text-muted-foreground">
+              Manage streams and their subject assignments. Changes take effect immediately for students.
+            </p>
+            <div className="flex items-center gap-2">
+              <Dialog open={newStreamOpen} onOpenChange={setNewStreamOpen}>
+                <DialogTrigger render={<Button variant="outline" size="sm" className="min-h-[44px]" />}>
+                  <Plus className="size-4" /> New Stream
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Create Stream</DialogTitle>
+                    <DialogDescription>Add a new subject stream</DialogDescription>
+                  </DialogHeader>
+                  <div className="grid gap-3 py-2">
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="stream-key">Key (e.g. A, B, E)</Label>
+                      <Input
+                        id="stream-key"
+                        value={newStreamKey}
+                        onChange={(e) => setNewStreamKey(e.target.value)}
+                        maxLength={3}
+                        autoFocus
+                      />
+                    </div>
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="stream-name">Name (e.g. Science)</Label>
+                      <Input
+                        id="stream-name"
+                        value={newStreamName}
+                        onChange={(e) => setNewStreamName(e.target.value)}
+                      />
+                    </div>
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="stream-icon">Icon</Label>
+                      <select
+                        id="stream-icon"
+                        value={newStreamIcon}
+                        onChange={(e) => setNewStreamIcon(e.target.value)}
+                        className="flex h-10 w-full rounded-none border border-input bg-background px-3 py-2 text-sm"
+                      >
+                        <option value="Beaker">Beaker</option>
+                        <option value="Briefcase">Briefcase</option>
+                        <option value="Globe">Globe</option>
+                        <option value="Palette">Palette</option>
+                      </select>
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button onClick={handleCreateStream} disabled={!newStreamKey.trim() || !newStreamName.trim()}>
+                      Create
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+              {streamsData.length === 0 && (
+                <Button variant="default" size="sm" onClick={handleSeedStreams} className="min-h-[44px]">
+                  <Database className="size-4" /> Setup Default Streams
+                </Button>
+              )}
             </div>
           </div>
-        ))}
 
-        {folders.length === 0 && files.length === 0 && !loading && (
-          <div className="text-center py-12 text-muted-foreground">
-            <FolderIcon className="size-12 mx-auto mb-3 opacity-50" />
-            <p className="text-sm font-medium mb-1">No folders yet</p>
-            <p className="text-xs mb-4">Populate with SA Grade 10-12 subject folders, or create your own.</p>
-            <div className="flex items-center justify-center gap-2">
-              <Button variant="default" size="sm" onClick={handleSeed} className="min-h-[44px]">
-                <Database className="size-4" /> Setup Subjects
+          {streamsData.length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground">
+              <Layers className="size-12 mx-auto mb-3 opacity-50" />
+              <p className="text-sm font-medium mb-1">No streams configured</p>
+              <p className="text-xs mb-4">Set up the 4 default SA streams (A-D) or create custom streams.</p>
+              <Button variant="default" size="sm" onClick={handleSeedStreams} className="min-h-[44px]">
+                <Database className="size-4" /> Setup Default Streams
               </Button>
             </div>
-          </div>
-        )}
-      </div>
-
-      <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Rename Folder</DialogTitle>
-            <DialogDescription>Enter a new name for this folder</DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-3 py-2">
-            <Input
-              value={renameValue}
-              onChange={(e) => setRenameValue(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleRename()}
-              autoFocus
-            />
-          </div>
-          <DialogFooter>
-            <Button onClick={handleRename} disabled={!renameValue.trim()}>Rename</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          ) : (
+            <div className="grid gap-4">
+              {streamsData.map((stream) => {
+                const availableSubjects = SUBJECTS.filter(
+                  (s) => !stream.subjects.includes(s)
+                );
+                return (
+                  <Card key={stream.id}>
+                    <CardHeader className="pb-2">
+                      <div className="flex items-center justify-between">
+                        <CardTitle className="text-base">
+                          Stream {stream.key} &mdash; {stream.name}
+                        </CardTitle>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => handleDeleteStream(stream.id, stream.name)}
+                          className="min-w-[44px] min-h-[44px] text-destructive hover:text-destructive"
+                        >
+                          <Trash2 className="size-3.5" />
+                        </Button>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="flex flex-wrap gap-1.5 mb-3">
+                        {stream.subjects.map((subject) => (
+                          <span
+                            key={subject}
+                            className="inline-flex items-center gap-1 px-2 py-1 text-xs bg-primary/10 text-primary rounded-none"
+                          >
+                            {subject}
+                            <button
+                              onClick={() => handleRemoveSubject(stream.id, subject)}
+                              className="hover:text-destructive"
+                            >
+                              <X className="size-3" />
+                            </button>
+                          </span>
+                        ))}
+                        {stream.subjects.length === 0 && (
+                          <span className="text-xs text-muted-foreground italic">No subjects assigned</span>
+                        )}
+                      </div>
+                      {addSubjectStreamId === stream.id ? (
+                        <div className="flex items-center gap-2">
+                          <select
+                            value={selectedSubject}
+                            onChange={(e) => setSelectedSubject(e.target.value)}
+                            className="flex h-9 rounded-none border border-input bg-background px-2 py-1 text-sm flex-1"
+                          >
+                            <option value="">Select subject...</option>
+                            {availableSubjects.map((s) => (
+                              <option key={s} value={s}>{s}</option>
+                            ))}
+                          </select>
+                          <Button
+                            size="sm"
+                            disabled={!selectedSubject}
+                            onClick={() => handleAddSubject(stream.id, selectedSubject)}
+                            className="min-h-[36px]"
+                          >
+                            Add
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => { setAddSubjectStreamId(null); setSelectedSubject(""); }}
+                            className="min-h-[36px]"
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      ) : (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setAddSubjectStreamId(stream.id)}
+                          disabled={availableSubjects.length === 0}
+                          className="min-h-[36px]"
+                        >
+                          <Plus className="size-3" /> Add Subject
+                        </Button>
+                      )}
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }

@@ -20,66 +20,16 @@ import { toast } from "sonner";
 import { getFolders } from "@/app/actions/folders";
 import { getFiles } from "@/app/actions/files";
 import { seedIfEmpty } from "@/app/actions/seed";
+import { getStreams, type StreamWithSubjects } from "@/app/actions/streams";
 
 type Folder = { id: string; name: string; parentId: string | null; createdAt: Date; updatedAt: Date };
 type FileItem = { id: string; name: string; originalName: string; mimeType: string; size: number; folderId: string | null; uploadedBy: string | null; createdAt: Date };
 
-const STREAM_SUBJECTS: Record<string, { label: string; icon: React.ComponentType<{ className?: string }>; subjects: string[] }> = {
-  A: {
-    label: "Science",
-    icon: Beaker,
-    subjects: [
-      "Mathematics",
-      "Physical Sciences",
-      "Life Sciences",
-      "English Home Language",
-      "Afrikaans First Additional Language",
-      "Life Orientation",
-    ],
-  },
-  B: {
-    label: "Commerce",
-    icon: Briefcase,
-    subjects: [
-      "Accounting",
-      "Business Studies",
-      "Economics",
-      "Mathematical Literacy",
-      "English Home Language",
-      "Afrikaans First Additional Language",
-      "Life Orientation",
-    ],
-  },
-  C: {
-    label: "Social Sciences",
-    icon: Globe,
-    subjects: [
-      "History",
-      "Geography",
-      "Religious Studies",
-      "Mathematical Literacy",
-      "English Home Language",
-      "Afrikaans First Additional Language",
-      "Life Orientation",
-    ],
-  },
-  D: {
-    label: "Arts & Technical",
-    icon: Palette,
-    subjects: [
-      "Visual Arts",
-      "Music",
-      "Dance Studies",
-      "Dramatic Arts",
-      "Design",
-      "Consumer Studies",
-      "Hospitality Studies",
-      "Tourism",
-      "English Home Language",
-      "Afrikaans First Additional Language",
-      "Life Orientation",
-    ],
-  },
+const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
+  Beaker,
+  Briefcase,
+  Globe,
+  Palette,
 };
 
 const downloadedThisSession = new Set<string>();
@@ -97,6 +47,7 @@ export default function StudentPage() {
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [studentName, setStudentName] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [streamsData, setStreamsData] = useState<StreamWithSubjects[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -105,6 +56,7 @@ export default function StudentPage() {
     if (savedGrade) setGrade(savedGrade);
     if (savedStream) setStream(savedStream);
     setGradeLoaded(true);
+    getStreams().then(setStreamsData).catch(() => {});
   }, []);
 
   function selectGrade(g: string) {
@@ -133,7 +85,7 @@ export default function StudentPage() {
     setFolderPath([{ id: null, name: "Subjects" }]);
   }
 
-  const streamSubjects = stream ? STREAM_SUBJECTS[stream]?.subjects ?? [] : [];
+  const streamSubjects = stream ? streamsData.find((s) => s.key === stream)?.subjects ?? [] : [];
   const filteredFolders = folders.filter(
     (f) => f.parentId !== null || streamSubjects.length === 0 || streamSubjects.includes(f.name)
   );
@@ -262,25 +214,35 @@ export default function StudentPage() {
               Grade {grade} &mdash; choose your subject stream
             </p>
           </div>
+          {streamsData.length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground">
+              <GraduationCap className="size-12 mx-auto mb-3 opacity-50" />
+              <p className="text-sm">No streams available yet. Please contact your teacher.</p>
+            </div>
+          ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full max-w-3xl">
-            {Object.entries(STREAM_SUBJECTS).map(([key, { label, icon: Icon, subjects }]) => (
-              <button key={key} onClick={() => selectStream(key)} className="group">
-                <Card className="h-full transition-colors hover:bg-accent/50 cursor-pointer">
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2 text-lg">
-                      <Icon className="size-5" />
-                      Stream {key} &mdash; {label}
-                    </CardTitle>
-                    <CardDescription className="mt-2">
-                      <span className="text-xs leading-relaxed">
-                        {subjects.join(" · ")}
-                      </span>
-                    </CardDescription>
-                  </CardHeader>
-                </Card>
-              </button>
-            ))}
+            {streamsData.map((s) => {
+              const Icon = ICON_MAP[s.icon] ?? Beaker;
+              return (
+                <button key={s.key} onClick={() => selectStream(s.key)} className="group">
+                  <Card className="h-full transition-colors hover:bg-accent/50 cursor-pointer">
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2 text-lg">
+                        <Icon className="size-5" />
+                        Stream {s.key} &mdash; {s.name}
+                      </CardTitle>
+                      <CardDescription className="mt-2">
+                        <span className="text-xs leading-relaxed">
+                          {s.subjects.join(" · ")}
+                        </span>
+                      </CardDescription>
+                    </CardHeader>
+                  </Card>
+                </button>
+              );
+            })}
           </div>
+          )}
           <button
             onClick={changeGrade}
             className="mt-6 text-sm text-muted-foreground hover:text-foreground flex items-center gap-1"
@@ -294,7 +256,7 @@ export default function StudentPage() {
         <div className="flex items-center gap-3">
           <h1 className="text-xl font-bold">Student View</h1>
           <span className="text-sm bg-primary/10 text-primary px-2 py-0.5 rounded-none font-medium">
-            Grade {grade} · Stream {stream} ({STREAM_SUBJECTS[stream]?.label})
+            Grade {grade} · Stream {stream} ({streamsData.find((s) => s.key === stream)?.name ?? ""})
           </span>
           <button
             onClick={changeStream}

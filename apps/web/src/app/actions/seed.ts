@@ -5,7 +5,7 @@ import { folders, files } from "@my-better-t-app/db/schema";
 import { eq, isNull, sql } from "drizzle-orm";
 import { randomUUID } from "crypto";
 
-const SUBJECTS = [
+export const SUBJECTS = [
   "Accounting",
   "Agricultural Sciences",
   "Afrikaans First Additional Language",

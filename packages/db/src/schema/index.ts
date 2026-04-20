@@ -25,3 +25,19 @@ export const downloadLogs = sqliteTable("download_logs", {
   sessionId: text("session_id").notNull(),
   downloadedAt: integer("downloaded_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
 });
+
+export const streams = sqliteTable("streams", {
+  id: text("id").primaryKey(),
+  key: text("key").notNull(),
+  name: text("name").notNull(),
+  icon: text("icon").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
+});
+
+export const streamSubjects = sqliteTable("stream_subjects", {
+  id: text("id").primaryKey(),
+  streamId: text("stream_id").notNull().references(() => streams.id, { onDelete: "cascade" }),
+  subjectName: text("subject_name").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
+});
