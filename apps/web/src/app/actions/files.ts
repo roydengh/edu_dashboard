@@ -1,0 +1,107 @@
+"use server";
+
+import { eq, isNull, and, sql } from "drizzle-orm";
+import { db } from "@my-better-t-app/db";
+import { files, downloadLogs } from "@my-better-t-app/db/schema";
+import { cookies } from "next/headers";
+import { randomUUID } from "crypto";
+
+export async function getFiles(folderId: string | null) {
+  if (folderId === null) {
+    return db.select().from(files).where(isNull(files.folderId)).orderBy(files.name);
+  }
+  return db.select().from(files).where(eq(files.folderId, folderId)).orderBy(files.name);
+}
+
+export async function getFilesWithSubmissionCount(folderId: string | null) {
+  const result = await db
+    .select({
+      id: files.id,
+      name: files.name,
+      originalName: files.originalName,
+      mimeType: files.mimeType,
+      size: files.size,
+      folderId: files.folderId,
+      uploadedBy: files.uploadedBy,
+      createdAt: files.createdAt,
+      submissionCount: sql<number>`count(${downloadLogs.id})`,
+    })
+    .from(files)
+    .leftJoin(downloadLogs, eq(files.id, downloadLogs.fileId))
+    .where(folderId === null ? isNull(files.folderId) : eq(files.folderId, folderId))
+    .groupBy(files.id)
+    .orderBy(files.name);
+
+  return result;
+}
+
+export async function createFileEntry(
+  id: string,
+  name: string,
+  originalName: string,
+  mimeType: string,
+  size: number,
+  folderId: string | null,
+  uploadedBy: string | null,
+) {
+  await db.insert(files).values({
+    id,
+    name,
+    originalName,
+    mimeType,
+    size,
+    folderId,
+    uploadedBy,
+    createdAt: new Date(),
+  });
+  return { id };
+}
+
+export async function deleteFile(id: string) {
+  const file = await db.select().from(files).where(eq(files.id, id)).get();
+  if (!file) return { success: false, error: "File not found" };
+
+  await db.delete(downloadLogs).where(eq(downloadLogs.fileId, id));
+  await db.delete(files).where(eq(files.id, id));
+
+  try {
+    const fs = await import("fs/promises");
+    const path = await import("path");
+    const uploadsDir = path.join(process.cwd(), "uploads");
+    await fs.unlink(path.join(uploadsDir, file.name));
+  } catch {
+    // File may already be deleted
+  }
+
+  return { success: true };
+}
+
+export async function checkDownloadAllowed(fileId: string) {
+  const cookieStore = await cookies();
+  let sessionId = cookieStore.get("session_id")?.value;
+
+  if (!sessionId) {
+    sessionId = randomUUID();
+  }
+
+  const existing = await db
+    .select()
+    .from(downloadLogs)
+    .where(and(eq(downloadLogs.fileId, fileId), eq(downloadLogs.sessionId, sessionId)));
+
+  if (existing.length > 0) {
+    return { allowed: false, sessionId, reason: "already_downloaded" };
+  }
+
+  return { allowed: true, sessionId };
+}
+
+export async function recordDownload(fileId: string, sessionId: string) {
+  await db.insert(downloadLogs).values({
+    id: randomUUID(),
+    fileId,
+    sessionId,
+    downloadedAt: new Date(),
+  });
+  return { success: true };
+}

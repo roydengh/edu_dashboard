@@ -1,0 +1,77 @@
+import { NextRequest, NextResponse } from "next/server";
+import { randomUUID } from "crypto";
+import { writeFile, mkdir } from "fs/promises";
+import { join } from "path";
+import { eq } from "drizzle-orm";
+import { db } from "@my-better-t-app/db";
+import { folders } from "@my-better-t-app/db/schema";
+import { createFileEntry } from "@/app/actions/files";
+import { checkTeacherAuth } from "@/app/actions/auth";
+
+const MAX_FILE_SIZE = 50 * 1024 * 1024;
+
+async function folderHasChildren(folderId: string): Promise<boolean> {
+  const children = await db.select({ id: folders.id }).from(folders).where(eq(folders.parentId, folderId)).limit(1);
+  return children.length > 0;
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const formData = await request.formData();
+    const file = formData.get("file") as File | null;
+    const folderId = (formData.get("folderId") as string) || null;
+    const studentName = (formData.get("studentName") as string) || null;
+    const uploaderRole = (formData.get("uploaderRole") as string) || null;
+
+    if (!file) {
+      return NextResponse.json({ error: "No file provided" }, { status: 400 });
+    }
+
+    if (file.size > MAX_FILE_SIZE) {
+      return NextResponse.json({ error: "File too large (max 50MB)" }, { status: 413 });
+    }
+
+    if (uploaderRole === "teacher") {
+      const isAuth = await checkTeacherAuth();
+      if (!isAuth) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      }
+    }
+
+    if (uploaderRole === "student" && folderId) {
+      const hasChildren = await folderHasChildren(folderId);
+      if (hasChildren) {
+        return NextResponse.json(
+          { error: "Students can only upload files into subfolders (Homeworks, Assignments, or Projects)" },
+          { status: 403 },
+        );
+      }
+    }
+
+    const ext = file.name.split(".").pop() || "";
+    const storedName = `${randomUUID()}.${ext}`;
+    const uploadsDir = join(process.cwd(), "uploads");
+
+    await mkdir(uploadsDir, { recursive: true });
+
+    const bytes = await file.arrayBuffer();
+    const buffer = Buffer.from(bytes);
+    await writeFile(join(uploadsDir, storedName), buffer);
+
+    const id = randomUUID();
+    await createFileEntry(
+      id,
+      storedName,
+      file.name,
+      file.type || "application/octet-stream",
+      file.size,
+      folderId,
+      studentName,
+    );
+
+    return NextResponse.json({ id, name: storedName, originalName: file.name });
+  } catch (error) {
+    console.error("Upload error:", error);
+    return NextResponse.json({ error: "Upload failed" }, { status: 500 });
+  }
+}
