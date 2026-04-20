@@ -1,0 +1,11 @@
+node_modules/
+.next/
+.turbo/
+.env
+.env.*
+*.db
+*.tsbuildinfo
+next-env.d.ts
+.kilo/
+*.pdf
+TODO.md
