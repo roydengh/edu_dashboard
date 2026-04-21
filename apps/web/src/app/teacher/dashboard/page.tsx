@@ -72,7 +72,7 @@ export default function TeacherDashboard() {
   const [folderPath, setFolderPath] = useState<{ id: string | null; name: string }[]>([{ id: null, name: "Root" }]);
   const [folders, setFolders] = useState<Folder[]>([]);
   const [files, setFiles] = useState<FileWithCount[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<"files" | "streams">("files");
 
   const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
