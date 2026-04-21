@@ -15,7 +15,7 @@ export default function Home() {
           <Card className="h-full transition-colors hover:bg-accent/50 cursor-pointer min-h-[180px]">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg">
-                <GraduationCap className="size-5" />
+                <GraduationCap className="size-5 text-rose-400" />
                 Student
               </CardTitle>
               <CardDescription>Browse & submit files</CardDescription>
@@ -32,7 +32,7 @@ export default function Home() {
           <Card className="h-full transition-colors hover:bg-accent/50 cursor-pointer min-h-[180px]">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg">
-                <BookOpen className="size-5" />
+                <BookOpen className="size-5 text-cyan-400" />
                 Teacher
               </CardTitle>
               <CardDescription>Manage files & folders</CardDescription>

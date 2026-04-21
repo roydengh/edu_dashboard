@@ -82,6 +82,13 @@ export default function TeacherDashboard() {
     Palette,
   };
 
+  const ICON_COLOR_MAP: Record<string, string> = {
+    Beaker: "text-emerald-400",
+    Briefcase: "text-amber-400",
+    Globe: "text-sky-400",
+    Palette: "text-violet-400",
+  };
+
   const [newFolderName, setNewFolderName] = useState("");
   const [newFolderOpen, setNewFolderOpen] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
@@ -388,7 +395,7 @@ export default function TeacherDashboard() {
                   <Card className="h-full transition-colors hover:bg-accent/50 cursor-pointer min-h-[180px]">
                     <CardHeader>
                       <CardTitle className="flex items-center gap-2 text-lg">
-                        <GraduationCap className="size-5" />
+                        <GraduationCap className="size-5 text-rose-400" />
                         Grade {g}
                       </CardTitle>
                       <CardDescription>Grade {g} subjects</CardDescription>
@@ -415,12 +422,13 @@ export default function TeacherDashboard() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full max-w-3xl">
                 {streamsData.map((s) => {
                   const Icon = ICON_MAP[s.icon] ?? Beaker;
+                  const iconColor = ICON_COLOR_MAP[s.icon] ?? "text-emerald-400";
                   return (
                     <button key={s.key} onClick={() => selectStream(s.key)} className="group">
                       <Card className="h-full transition-colors hover:bg-accent/50 cursor-pointer">
                         <CardHeader>
                           <CardTitle className="flex items-center gap-2 text-lg">
-                            <Icon className="size-5" />
+                            <Icon className={`size-5 ${iconColor}`} />
                             Stream {s.key} &mdash; {s.name}
                           </CardTitle>
                           <CardDescription className="mt-2">
