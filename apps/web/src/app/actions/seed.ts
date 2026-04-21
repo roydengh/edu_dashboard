@@ -5,34 +5,7 @@ import { folders, files } from "@my-better-t-app/db/schema";
 import { eq, isNull, sql } from "drizzle-orm";
 import { randomUUID } from "crypto";
 
-export const SUBJECTS = [
-  "Accounting",
-  "Agricultural Sciences",
-  "Afrikaans First Additional Language",
-  "Business Studies",
-  "Computer Applications Technology",
-  "Consumer Studies",
-  "Dance Studies",
-  "Design",
-  "Dramatic Arts",
-  "Economics",
-  "Electrical Technology",
-  "English Home Language",
-  "Geography",
-  "History",
-  "Hospitality Studies",
-  "Information Technology",
-  "Life Orientation",
-  "Life Sciences",
-  "Mathematical Literacy",
-  "Mathematics",
-  "Mechanical Technology",
-  "Music",
-  "Physical Sciences",
-  "Religious Studies",
-  "Tourism",
-  "Visual Arts",
-];
+import { SUBJECTS } from "./subjects";
 
 const SUBFOLDERS = ["Homeworks", "Assignments", "Projects"];
 

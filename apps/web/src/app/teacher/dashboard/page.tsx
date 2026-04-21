@@ -43,7 +43,8 @@ import {
   deleteFile,
 } from "@/app/actions/files";
 import { logoutTeacher, checkTeacherAuth } from "@/app/actions/auth";
-import { seedSubjectFolders, clearAllFolders, seedIfEmpty, SUBJECTS } from "@/app/actions/seed";
+import { seedSubjectFolders, clearAllFolders, seedIfEmpty } from "@/app/actions/seed";
+import { SUBJECTS } from "@/app/actions/subjects";
 import {
   getStreams,
   createStream,
