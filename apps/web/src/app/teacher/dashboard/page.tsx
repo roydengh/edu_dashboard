@@ -537,7 +537,7 @@ export default function TeacherDashboard() {
               {filteredFolders.map((folder) => (
                 <div
                   key={folder.id}
-                  className="flex items-center justify-between p-3 border rounded-none hover:bg-accent/50 transition-colors"
+                  className="flex items-center justify-between p-3 border rounded-none hover:bg-accent/50 hover:border-hover-border transition-colors"
                 >
                   <button
                     onClick={() => navigateToFolder(folder)}
@@ -574,7 +574,7 @@ export default function TeacherDashboard() {
               {files.map((file) => (
                 <div
                   key={file.id}
-                  className="flex items-center justify-between p-3 border rounded-none hover:bg-accent/50 transition-colors"
+                  className="flex items-center justify-between p-3 border rounded-none hover:bg-accent/50 hover:border-hover-border transition-colors"
                 >
                   <div className="flex items-center gap-3 flex-1 min-w-0">
                     <FileIcon className="size-5 text-blue-500 shrink-0" />

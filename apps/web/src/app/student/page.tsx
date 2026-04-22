@@ -369,7 +369,7 @@ export default function StudentPage() {
           <button
             key={folder.id}
             onClick={() => navigateToFolder(folder)}
-            className="flex items-center gap-3 p-3 border rounded-none hover:bg-accent/50 transition-colors text-left min-h-[44px] w-full"
+            className="flex items-center gap-3 p-3 border rounded-none hover:bg-accent/50 hover:border-hover-border transition-colors text-left min-h-[44px] w-full"
           >
             <FolderIcon className="size-5 text-amber-500 shrink-0" />
             <div className="flex-1 min-w-0">
@@ -382,7 +382,7 @@ export default function StudentPage() {
         {files.map((file) => (
           <div
             key={file.id}
-            className="flex items-center justify-between p-3 border rounded-none hover:bg-accent/50 transition-colors"
+            className="flex items-center justify-between p-3 border rounded-none hover:bg-accent/50 hover:border-hover-border transition-colors"
           >
             <div className="flex items-center gap-3 flex-1 min-w-0">
               <FileIcon className="size-5 text-blue-500 shrink-0" />
