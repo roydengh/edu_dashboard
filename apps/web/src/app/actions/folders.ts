@@ -6,6 +6,7 @@ import { folders, files, downloadLogs } from "@my-better-t-app/db/schema";
 import { randomUUID } from "crypto";
 import { unlink } from "fs/promises";
 import { join } from "path";
+import { checkTeacherAuth } from "@/app/actions/auth";
 
 export async function getFolders(parentId: string | null) {
   if (parentId === null) {
@@ -19,6 +20,7 @@ export async function getAllFolders() {
 }
 
 export async function createFolder(name: string, parentId: string | null) {
+  if (!(await checkTeacherAuth())) return { error: "Unauthorized" };
   const id = randomUUID();
   await db.insert(folders).values({
     id,
@@ -31,6 +33,7 @@ export async function createFolder(name: string, parentId: string | null) {
 }
 
 export async function renameFolder(id: string, name: string) {
+  if (!(await checkTeacherAuth())) return { error: "Unauthorized" };
   await db.update(folders).set({ name, updatedAt: new Date() }).where(eq(folders.id, id));
   return { success: true };
 }
@@ -51,6 +54,7 @@ async function deleteFilesInFolder(folderId: string) {
 }
 
 export async function deleteFolder(id: string) {
+  if (!(await checkTeacherAuth())) return { error: "Unauthorized" };
   const childFolders = await db.select().from(folders).where(eq(folders.parentId, id));
   for (const child of childFolders) {
     await deleteFolder(child.id);

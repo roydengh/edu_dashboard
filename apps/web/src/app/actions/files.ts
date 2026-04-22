@@ -5,6 +5,7 @@ import { db } from "@my-better-t-app/db";
 import { files, downloadLogs } from "@my-better-t-app/db/schema";
 import { cookies } from "next/headers";
 import { randomUUID } from "crypto";
+import { checkTeacherAuth } from "@/app/actions/auth";
 
 export async function getFiles(folderId: string | null) {
   if (folderId === null) {
@@ -58,6 +59,7 @@ export async function createFileEntry(
 }
 
 export async function deleteFile(id: string) {
+  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
   const file = await db.select().from(files).where(eq(files.id, id)).get();
   if (!file) return { success: false, error: "File not found" };
 
@@ -76,7 +78,7 @@ export async function deleteFile(id: string) {
   return { success: true };
 }
 
-export async function checkDownloadAllowed(fileId: string) {
+export async function checkAndRecordDownload(fileId: string) {
   const cookieStore = await cookies();
   let sessionId = cookieStore.get("session_id")?.value;
 
@@ -92,6 +94,13 @@ export async function checkDownloadAllowed(fileId: string) {
   if (existing.length > 0) {
     return { allowed: false, sessionId, reason: "already_downloaded" };
   }
+
+  await db.insert(downloadLogs).values({
+    id: randomUUID(),
+    fileId,
+    sessionId,
+    downloadedAt: new Date(),
+  });
 
   return { allowed: true, sessionId };
 }

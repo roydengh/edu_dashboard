@@ -39,6 +39,9 @@ export async function POST(request: NextRequest) {
     }
 
     if (uploaderRole === "student" && folderId) {
+      if (!studentName || studentName.trim().length < 1 || studentName.trim().length > 100) {
+        return NextResponse.json({ error: "Student name is required (1-100 characters)" }, { status: 400 });
+      }
       const hasChildren = await folderHasChildren(folderId);
       if (hasChildren) {
         return NextResponse.json(

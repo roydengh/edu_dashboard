@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@my-better-t-app/db";
 import { files } from "@my-better-t-app/db/schema";
-import { checkDownloadAllowed, recordDownload } from "@/app/actions/files";
+import { checkAndRecordDownload } from "@/app/actions/files";
 import { readFile } from "fs/promises";
 import { join } from "path";
 import { cookies } from "next/headers";
@@ -19,7 +19,7 @@ export async function GET(
       return NextResponse.json({ error: "File not found" }, { status: 404 });
     }
 
-    const { allowed, sessionId, reason } = await checkDownloadAllowed(fileId);
+    const { allowed, sessionId, reason } = await checkAndRecordDownload(fileId);
     if (!allowed) {
       return NextResponse.json(
         { error: "Already downloaded this session", reason },
@@ -38,8 +38,6 @@ export async function GET(
     }
 
     const body = new Uint8Array(fileBuffer);
-
-    await recordDownload(fileId, sessionId);
 
     const cookieStore = await cookies();
     if (!cookieStore.get("session_id")?.value) {

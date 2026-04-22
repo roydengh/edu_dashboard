@@ -40,6 +40,10 @@ export async function getStreams(): Promise<StreamWithSubjects[]> {
 
 export async function createStream(key: string, name: string, icon: string) {
   if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
+  const existing = await db.select().from(streams).where(eq(streams.key, key)).limit(1);
+  if (existing.length > 0) {
+    return { success: false, error: `Stream with key "${key}" already exists` };
+  }
   const id = randomUUID();
   await db.insert(streams).values({
     id,
@@ -61,6 +65,14 @@ export async function deleteStream(streamId: string) {
 
 export async function addSubjectToStream(streamId: string, subjectName: string) {
   if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
+  const existing = await db
+    .select()
+    .from(streamSubjects)
+    .where(and(eq(streamSubjects.streamId, streamId), eq(streamSubjects.subjectName, subjectName)))
+    .limit(1);
+  if (existing.length > 0) {
+    return { success: false, error: `"${subjectName}" is already assigned to this stream` };
+  }
   const id = randomUUID();
   await db.insert(streamSubjects).values({
     id,

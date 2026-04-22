@@ -39,9 +39,8 @@ const ICON_COLOR_MAP: Record<string, string> = {
   Palette: "text-violet-400",
 };
 
-const downloadedThisSession = new Set<string>();
-
 export default function StudentPage() {
+  const downloadedThisSession = useRef(new Set<string>());
   const [grade, setGrade] = useState<string | null>(null);
   const [stream, setStream] = useState<string | null>(null);
   const [gradeLoaded, setGradeLoaded] = useState(false);
@@ -140,12 +139,12 @@ export default function StudentPage() {
   }
 
   async function handleDownload(file: FileItem) {
-    if (downloadedThisSession.has(file.id)) {
+    if (downloadedThisSession.current.has(file.id)) {
       toast.error("You have already downloaded this file this session");
       return;
     }
 
-    downloadedThisSession.add(file.id);
+    downloadedThisSession.current.add(file.id);
     window.open(`/api/download/${file.id}`, "_blank");
   }
 
@@ -305,6 +304,7 @@ export default function StudentPage() {
                     placeholder="Enter your name"
                     value={studentName}
                     onChange={(e) => setStudentName(e.target.value)}
+                    maxLength={100}
                     autoFocus
                   />
                 </div>

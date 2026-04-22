@@ -21,7 +21,7 @@ export default function Header() {
             <Link
               key={to}
               href={to}
-              className={pathname === to ? "font-semibold" : ""}
+              className={to === "/" ? (pathname === to ? "font-semibold" : "") : pathname.startsWith(to) ? "font-semibold" : ""}
             >
               {label}
             </Link>
