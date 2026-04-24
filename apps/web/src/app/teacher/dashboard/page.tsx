@@ -16,6 +16,16 @@ import {
   DialogFooter,
 } from "@my-better-t-app/ui/components/dialog";
 import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuSubContent,
+} from "@my-better-t-app/ui/components/dropdown-menu";
+import {
   FolderIcon,
   FileIcon,
   Plus,
@@ -35,6 +45,7 @@ import {
   Globe,
   Palette,
   RotateCcw,
+  Menu,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -360,25 +371,42 @@ export default function TeacherDashboard() {
       <div className="flex items-center justify-between mb-4">
         <h1 className="text-xl font-bold">Teacher Dashboard</h1>
         <div className="flex items-center gap-2">
-          <Button
-            variant={activeTab === "files" ? "default" : "outline"}
-            size="sm"
-            onClick={() => setActiveTab("files")}
-            className="min-h-[44px]"
-          >
-            <FolderIcon className="size-4" /> Files
-          </Button>
-          <Button
-            variant={activeTab === "streams" ? "default" : "outline"}
-            size="sm"
-            onClick={() => setActiveTab("streams")}
-            className="min-h-[44px]"
-          >
-            <Layers className="size-4" /> Manage Streams
-          </Button>
-          <Button variant="ghost" size="sm" onClick={handleLogout} className="min-h-[44px]">
-            <LogOut className="size-4" /> Logout
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger className="inline-flex shrink-0 items-center justify-center border border-input bg-background hover:bg-accent hover:text-accent-foreground h-9 px-3 text-sm rounded-none min-h-[44px]">
+              <Menu className="size-4" />
+              <span className="sr-only">Menu</span>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuItem onClick={() => setActiveTab("files")}>
+                <FolderIcon className="size-4 mr-2" /> Files
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setActiveTab("streams")}>
+                <Layers className="size-4 mr-2" /> Manage Streams
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <Database className="size-4 mr-2" /> Setup Data
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  <DropdownMenuItem onClick={handleSeed}>
+                    <GraduationCap className="size-4 mr-2" /> Setup Subjects
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleSeedStreams}>
+                    <Layers className="size-4 mr-2" /> Setup Default Streams
+                  </DropdownMenuItem>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={handleClearAll} variant="destructive">
+                <Trash2 className="size-4 mr-2" /> Clear All Data
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={handleLogout} variant="destructive">
+                <LogOut className="size-4 mr-2" /> Logout
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
