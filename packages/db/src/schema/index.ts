@@ -37,7 +37,11 @@ export const streams = sqliteTable("streams", {
 
 export const streamSubjects = sqliteTable("stream_subjects", {
   id: text("id").primaryKey(),
+<<<<<<< HEAD
   streamId: text("stream_id").notNull().references(() => streams.id, { onDelete: "cascade" }),
+=======
+  streamId: text("stream_id").notNull(),
+>>>>>>> b1b7ecb (feat: update database configuration and add new migration for stream subjects)
   subjectName: text("subject_name").notNull(),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
 });
