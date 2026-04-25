@@ -32,11 +32,7 @@ export default function Home() {
           <Card className="h-full transition-colors hover:bg-accent/50 cursor-pointer min-h-[180px]">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg">
-<<<<<<< HEAD
                 <BookOpen className="size-5 text-cyan-400" />
-=======
-                <BookOpen className="size-5 text-blue-600" />
->>>>>>> a07a87f (feat: update icon colors for student and teacher cards)
                 Teacher
               </CardTitle>
               <CardDescription>Manage files & folders</CardDescription>

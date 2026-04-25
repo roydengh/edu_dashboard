@@ -37,11 +37,26 @@ export const streams = sqliteTable("streams", {
 
 export const streamSubjects = sqliteTable("stream_subjects", {
   id: text("id").primaryKey(),
-<<<<<<< HEAD
   streamId: text("stream_id").notNull().references(() => streams.id, { onDelete: "cascade" }),
-=======
-  streamId: text("stream_id").notNull(),
->>>>>>> b1b7ecb (feat: update database configuration and add new migration for stream subjects)
   subjectName: text("subject_name").notNull(),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
+});
+
+export const announcements = sqliteTable("announcements", {
+  id: text("id").primaryKey(),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  teacherName: text("teacher_name"),
+  targetGrade: text("target_grade"),
+  priority: text("priority").notNull(),
+  expiresAt: integer("expires_at", { mode: "timestamp" }),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
+});
+
+export const dismissedAnnouncements = sqliteTable("dismissed_announcements", {
+  id: text("id").primaryKey(),
+  announcementId: text("announcement_id").notNull().references(() => announcements.id, { onDelete: "cascade" }),
+  sessionId: text("session_id").notNull(),
+  dismissedAt: integer("dismissed_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
 });

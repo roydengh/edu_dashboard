@@ -15,6 +15,20 @@
       "when": 1776902162612,
       "tag": "0001_cheerful_ben_parker",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1777070524722,
+      "tag": "0002_thankful_dagger",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1777113630730,
+      "tag": "0003_gifted_diamondback",
+      "breakpoints": true
     }
   ]
 }

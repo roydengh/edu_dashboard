@@ -21,6 +21,8 @@ import { getFolders } from "@/app/actions/folders";
 import { getFiles } from "@/app/actions/files";
 import { seedIfEmpty } from "@/app/actions/seed";
 import { getStreams, type StreamWithSubjects } from "@/app/actions/streams";
+import { getAnnouncements, dismissAnnouncement, type Announcement } from "@/app/actions/announcements";
+import { AnnouncementBanner } from "@/components/announcement-banner";
 
 type Folder = { id: string; name: string; parentId: string | null; createdAt: Date; updatedAt: Date };
 type FileItem = { id: string; name: string; originalName: string; mimeType: string; size: number; folderId: string | null; uploadedBy: string | null; createdAt: Date };
@@ -54,6 +56,7 @@ export default function StudentPage() {
   const [studentName, setStudentName] = useState("");
   const [uploading, setUploading] = useState(false);
   const [streamsData, setStreamsData] = useState<StreamWithSubjects[]>([]);
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -120,6 +123,17 @@ export default function StudentPage() {
     }
   }, [currentFolderId, loadContent, grade, stream]);
 
+  useEffect(() => {
+    const loadAnnouncements = async () => {
+      try {
+        const data = await getAnnouncements(grade || undefined);
+        setAnnouncements(data);
+      } catch {
+      }
+    };
+    loadAnnouncements();
+  }, [grade]);
+
   function navigateToFolder(folder: Folder) {
     setCurrentFolderId(folder.id);
     setFolderPath((prev) => [...prev, { id: folder.id, name: folder.name }]);
@@ -182,6 +196,19 @@ export default function StudentPage() {
     setUploading(false);
   }
 
+  async function handleDismissAnnouncement(id: string) {
+    await dismissAnnouncement(id);
+    setAnnouncements((prev) => prev.filter((a) => a.id !== id));
+  }
+
+  function handleUploadDialogOpenChange(open: boolean) {
+    setUploadOpen(open);
+    if (!open) {
+      setUploadFile(null);
+      setStudentName("");
+    }
+  }
+
   function formatFileSize(bytes: number) {
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -191,7 +218,15 @@ export default function StudentPage() {
   return (
     <div className="container mx-auto max-w-4xl px-4 py-4">
       {!gradeLoaded ? null : !grade ? (
-        <div className="flex flex-col items-center justify-center min-h-[80vh] px-4">
+        <>
+          {announcements.map((announcement) => (
+            <AnnouncementBanner
+              key={announcement.id}
+              announcement={announcement}
+              onDismiss={handleDismissAnnouncement}
+            />
+          ))}
+          <div className="flex flex-col items-center justify-center min-h-[80vh] px-4">
           <div className="text-center mb-10">
             <h1 className="text-3xl font-bold tracking-tight mb-2">Select Your Grade</h1>
             <p className="text-muted-foreground">Choose your grade to continue</p>
@@ -212,6 +247,7 @@ export default function StudentPage() {
             ))}
           </div>
         </div>
+        </>
       ) : !stream ? (
         <div className="flex flex-col items-center justify-center min-h-[80vh] px-4">
           <div className="text-center mb-10">
@@ -279,13 +315,7 @@ export default function StudentPage() {
           </button>
         </div>
         {canUpload && (
-          <Dialog open={uploadOpen} onOpenChange={(open) => {
-            setUploadOpen(open);
-            if (!open) {
-              setUploadFile(null);
-              setStudentName("");
-            }
-          }}>
+          <Dialog open={uploadOpen} onOpenChange={handleUploadDialogOpenChange}>
             <DialogTrigger render={<Button size="sm" className="min-h-[44px]" />}>
               <Upload className="size-4" /> Submit File
             </DialogTrigger>
