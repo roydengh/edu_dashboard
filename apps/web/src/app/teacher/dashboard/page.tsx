@@ -159,7 +159,6 @@ export default function TeacherDashboard() {
   const loadContent = useCallback(async (folderId: string | null) => {
     setLoading(true);
     try {
-      await seedIfEmpty();
       const [folderList, fileList] = await Promise.all([
         getFolders(folderId),
         getFilesWithSubmissionCount(folderId),
@@ -198,6 +197,7 @@ export default function TeacherDashboard() {
       }
       loadStreams();
       loadAnnouncements();
+      seedIfEmpty().catch(() => {});
     });
   }, [loadStreams, loadAnnouncements, router]);
 

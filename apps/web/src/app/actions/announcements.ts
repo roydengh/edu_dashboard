@@ -54,13 +54,18 @@ export async function getAnnouncements(grade?: string): Promise<Announcement[]> 
     .select()
     .from(announcements)
     .where(and(...conditions))
-    .orderBy(announcements.createdAt);
+    .orderBy(desc(announcements.createdAt));
 
   const cookieStore = await cookies();
   let sessionId = cookieStore.get("session_id")?.value;
 
   if (!sessionId) {
     sessionId = randomUUID();
+    cookieStore.set("session_id", sessionId, {
+      httpOnly: true,
+      sameSite: "lax",
+      maxAge: 60 * 60 * 24,
+    });
     return allAnnouncements;
   }
 
@@ -138,21 +143,26 @@ export async function dismissAnnouncement(announcementId: string) {
 
   if (!sessionId) {
     sessionId = randomUUID();
-  }
-
-  const existing = await db
-    .select()
-    .from(dismissedAnnouncements)
-    .where(
-      and(
-        eq(dismissedAnnouncements.announcementId, announcementId),
-        eq(dismissedAnnouncements.sessionId, sessionId)
+    cookieStore.set("session_id", sessionId, {
+      httpOnly: true,
+      sameSite: "lax",
+      maxAge: 60 * 60 * 24, // 24 hours
+    });
+  } else {
+    const existing = await db
+      .select()
+      .from(dismissedAnnouncements)
+      .where(
+        and(
+          eq(dismissedAnnouncements.announcementId, announcementId),
+          eq(dismissedAnnouncements.sessionId, sessionId)
+        )
       )
-    )
-    .limit(1);
+      .limit(1);
 
-  if (existing.length > 0) {
-    return { success: true, sessionId };
+    if (existing.length > 0) {
+      return { success: true, sessionId };
+    }
   }
 
   await db.insert(dismissedAnnouncements).values({
@@ -171,7 +181,7 @@ export async function getActiveAnnouncements(): Promise<Announcement[]> {
     .select()
     .from(announcements)
     .where(or(isNull(announcements.expiresAt), gt(announcements.expiresAt, now)))
-    .orderBy(announcements.createdAt);
+    .orderBy(desc(announcements.createdAt));
 }
 
 export async function getArchivedAnnouncements(): Promise<Announcement[]> {

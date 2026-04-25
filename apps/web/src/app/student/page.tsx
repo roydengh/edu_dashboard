@@ -66,6 +66,7 @@ export default function StudentPage() {
     if (savedStream) setStream(savedStream);
     setGradeLoaded(true);
     getStreams().then(setStreamsData).catch(() => {});
+    seedIfEmpty().catch(() => {});
   }, []);
 
   function selectGrade(g: string) {
@@ -104,7 +105,6 @@ export default function StudentPage() {
   const loadContent = useCallback(async (folderId: string | null) => {
     setLoading(true);
     try {
-      await seedIfEmpty();
       const [folderList, fileList] = await Promise.all([
         getFolders(folderId),
         getFiles(folderId),
@@ -249,7 +249,15 @@ export default function StudentPage() {
         </div>
         </>
       ) : !stream ? (
-        <div className="flex flex-col items-center justify-center min-h-[80vh] px-4">
+        <>
+          {announcements.map((announcement) => (
+            <AnnouncementBanner
+              key={announcement.id}
+              announcement={announcement}
+              onDismiss={handleDismissAnnouncement}
+            />
+          ))}
+          <div className="flex flex-col items-center justify-center min-h-[80vh] px-4">
           <div className="text-center mb-10">
             <h1 className="text-3xl font-bold tracking-tight mb-2">Select Your Stream</h1>
             <p className="text-muted-foreground">
@@ -293,8 +301,16 @@ export default function StudentPage() {
             <RotateCcw className="size-3.5" /> Change Grade
           </button>
         </div>
+        </>
       ) : (
       <>
+      {announcements.map((announcement) => (
+        <AnnouncementBanner
+          key={announcement.id}
+          announcement={announcement}
+          onDismiss={handleDismissAnnouncement}
+        />
+      ))}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
           <h1 className="text-xl font-bold">Student View</h1>

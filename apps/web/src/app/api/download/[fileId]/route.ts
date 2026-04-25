@@ -21,6 +21,18 @@ export async function GET(
 
     const { allowed, sessionId, reason } = await checkAndRecordDownload(fileId);
     if (!allowed) {
+      const cookieStore = await cookies();
+      if (!cookieStore.get("session_id")?.value) {
+        return NextResponse.json(
+          { error: "Already downloaded this session", reason },
+          {
+            status: 429,
+            headers: {
+              "Set-Cookie": `session_id=${sessionId}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24}`,
+            },
+          },
+        );
+      }
       return NextResponse.json(
         { error: "Already downloaded this session", reason },
         { status: 429 },
