@@ -62,6 +62,9 @@ export async function POST(request: NextRequest) {
     await writeFile(join(uploadsDir, storedName), buffer);
 
     const id = randomUUID();
+    const grade = formData.get("grade") as string | null;
+    const stream = formData.get("stream") as string | null;
+
     await createFileEntry(
       id,
       storedName,
@@ -70,6 +73,8 @@ export async function POST(request: NextRequest) {
       file.size,
       folderId,
       studentName,
+      grade,
+      stream,
     );
 
     return NextResponse.json({ id, name: storedName, originalName: file.name });

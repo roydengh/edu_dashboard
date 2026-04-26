@@ -178,6 +178,8 @@ export default function StudentPage() {
     formData.append("studentName", studentName.trim());
     formData.append("uploaderRole", "student");
     formData.append("folderId", currentFolderId);
+    formData.append("grade", grade || "");
+    formData.append("stream", stream || "");
 
     try {
       const res = await fetch("/api/upload", { method: "POST", body: formData });

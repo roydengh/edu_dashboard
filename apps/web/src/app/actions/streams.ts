@@ -5,6 +5,7 @@ import { streams, streamSubjects } from "@my-better-t-app/db/schema";
 import { eq, and } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { checkTeacherAuth } from "@/app/actions/auth";
+import { logActivity } from "./activity";
 
 export type StreamWithSubjects = {
   id: string;
@@ -53,13 +54,41 @@ export async function createStream(key: string, name: string, icon: string) {
     createdAt: new Date(),
     updatedAt: new Date(),
   });
+
+  await logActivity(
+    "stream_created",
+    "teacher",
+    "Teacher",
+    {
+      streamId: id,
+      streamKey: key,
+      streamName: name,
+    },
+  );
+
   return { success: true, id };
 }
 
 export async function deleteStream(streamId: string) {
   if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
+
+  const stream = await db.select().from(streams).where(eq(streams.id, streamId)).get();
+  if (!stream) return { success: false, error: "Stream not found" };
+
   await db.delete(streamSubjects).where(eq(streamSubjects.streamId, streamId));
   await db.delete(streams).where(eq(streams.id, streamId));
+
+  await logActivity(
+    "stream_deleted",
+    "teacher",
+    "Teacher",
+    {
+      streamId,
+      streamKey: stream.key,
+      streamName: stream.name,
+    },
+  );
+
   return { success: true };
 }
 

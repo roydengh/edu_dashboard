@@ -60,3 +60,14 @@ export const dismissedAnnouncements = sqliteTable("dismissed_announcements", {
   sessionId: text("session_id").notNull(),
   dismissedAt: integer("dismissed_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
 });
+
+export const activityLogs = sqliteTable("activity_logs", {
+  id: text("id").primaryKey(),
+  eventType: text("event_type").notNull(),
+  userId: text("user_id"),
+  userRole: text("user_role").notNull(),
+  metadata: text("metadata").notNull(),
+  timestamp: integer("timestamp", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
+  grade: text("grade"),
+  stream: text("stream"),
+});

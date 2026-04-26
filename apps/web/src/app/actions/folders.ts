@@ -7,6 +7,7 @@ import { randomUUID } from "crypto";
 import { unlink } from "fs/promises";
 import { join } from "path";
 import { checkTeacherAuth } from "@/app/actions/auth";
+import { logActivity } from "./activity";
 
 export async function getFolders(parentId: string | null) {
   if (parentId === null) {
@@ -29,6 +30,27 @@ export async function createFolder(name: string, parentId: string | null) {
     createdAt: new Date(),
     updatedAt: new Date(),
   });
+
+  let parentName = "";
+  if (parentId) {
+    const parent = await db.select().from(folders).where(eq(folders.id, parentId)).get();
+    if (parent) {
+      parentName = parent.name;
+    }
+  }
+
+  await logActivity(
+    "folder_created",
+    "teacher",
+    "Teacher",
+    {
+      folderId: id,
+      folderName: name,
+      parentId,
+      parentName,
+    },
+  );
+
   return { id, name };
 }
 
@@ -55,6 +77,10 @@ async function deleteFilesInFolder(folderId: string) {
 
 export async function deleteFolder(id: string) {
   if (!(await checkTeacherAuth())) return { error: "Unauthorized" };
+
+  const folder = await db.select().from(folders).where(eq(folders.id, id)).get();
+  if (!folder) return { error: "Folder not found" };
+
   const childFolders = await db.select().from(folders).where(eq(folders.parentId, id));
   for (const child of childFolders) {
     await deleteFolder(child.id);
@@ -62,5 +88,17 @@ export async function deleteFolder(id: string) {
 
   await deleteFilesInFolder(id);
   await db.delete(folders).where(eq(folders.id, id));
+
+  await logActivity(
+    "folder_deleted",
+    "teacher",
+    "Teacher",
+    {
+      folderId: id,
+      folderName: folder.name,
+      parentId: folder.parentId,
+    },
+  );
+
   return { success: true };
 }

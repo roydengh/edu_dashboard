@@ -2,10 +2,11 @@
 
 import { eq, isNull, and, sql } from "drizzle-orm";
 import { db } from "@my-better-t-app/db";
-import { files, downloadLogs } from "@my-better-t-app/db/schema";
+import { files, downloadLogs, folders } from "@my-better-t-app/db/schema";
 import { cookies } from "next/headers";
 import { randomUUID } from "crypto";
 import { checkTeacherAuth } from "@/app/actions/auth";
+import { logActivity } from "./activity";
 
 export async function getFiles(folderId: string | null) {
   if (folderId === null) {
@@ -44,6 +45,8 @@ export async function createFileEntry(
   size: number,
   folderId: string | null,
   uploadedBy: string | null,
+  grade: string | null = null,
+  stream: string | null = null,
 ) {
   await db.insert(files).values({
     id,
@@ -55,6 +58,37 @@ export async function createFileEntry(
     uploadedBy,
     createdAt: new Date(),
   });
+
+  const isStudent = uploadedBy !== null;
+  const eventType = isStudent ? "submission" : "upload";
+
+  let folderPath = "";
+  if (folderId) {
+    const folder = await db.select().from(folders).where(eq(folders.id, folderId)).get();
+    if (folder) {
+      folderPath = folder.name;
+      if (folder.parentId) {
+        const parentFolder = await db.select().from(folders).where(eq(folders.id, folder.parentId)).get();
+        if (parentFolder) {
+          folderPath = `${parentFolder.name} / ${folderPath}`;
+        }
+      }
+    }
+  }
+
+  await logActivity(
+    eventType,
+    isStudent ? "student" : "teacher",
+    uploadedBy,
+    {
+      fileId: id,
+      fileName: originalName,
+      filePath: folderPath,
+    },
+    grade,
+    stream,
+  );
+
   return { id };
 }
 
@@ -74,6 +108,16 @@ export async function deleteFile(id: string) {
   } catch {
     // File may already be deleted
   }
+
+  await logActivity(
+    "file_deleted",
+    "teacher",
+    "Teacher",
+    {
+      fileId: id,
+      fileName: file.originalName,
+    },
+  );
 
   return { success: true };
 }
@@ -101,6 +145,19 @@ export async function checkAndRecordDownload(fileId: string) {
     sessionId,
     downloadedAt: new Date(),
   });
+
+  const file = await db.select().from(files).where(eq(files.id, fileId)).get();
+  if (file) {
+    await logActivity(
+      "download",
+      "student",
+      sessionId,
+      {
+        fileId,
+        fileName: file.originalName,
+      },
+    );
+  }
 
   return { allowed: true, sessionId };
 }

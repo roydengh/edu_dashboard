@@ -1,6 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { logActivity } from "./activity";
 
 const TEACHER_PASSCODE = "1234";
 const COOKIE_NAME = "teacher_auth";
@@ -15,6 +16,11 @@ export async function loginTeacher(passcode: string) {
       maxAge: 60 * 60 * 8,
       path: "/",
     });
+
+    await logActivity("teacher_login", "teacher", "Teacher", {
+      details: "Teacher logged in successfully",
+    });
+
     return { success: true };
   }
   return { success: false, error: "Invalid passcode" };

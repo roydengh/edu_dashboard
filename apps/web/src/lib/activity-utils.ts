@@ -1,0 +1,106 @@
+export type EventType =
+  | "submission"
+  | "download"
+  | "upload"
+  | "folder_created"
+  | "folder_deleted"
+  | "file_deleted"
+  | "announcement_created"
+  | "announcement_updated"
+  | "announcement_deleted"
+  | "announcement_dismissed"
+  | "teacher_login"
+  | "stream_created"
+  | "stream_deleted"
+  | "system";
+
+export type UserRole = "student" | "teacher" | "system";
+
+export interface ActivityLog {
+  id: string;
+  eventType: EventType;
+  userId: string | null;
+  userRole: UserRole;
+  metadata: string;
+  timestamp: Date;
+  grade: string | null;
+  stream: string | null;
+}
+
+export interface ActivityMetadata {
+  fileId?: string | null;
+  fileName?: string | null;
+  filePath?: string | null;
+  folderId?: string | null;
+  folderName?: string | null;
+  parentId?: string | null;
+  announcementId?: string | null;
+  announcementTitle?: string | null;
+  streamId?: string | null;
+  streamKey?: string | null;
+  streamName?: string | null;
+  subjectName?: string | null;
+  targetGrade?: string | null;
+  priority?: string | null;
+  details?: string | null;
+  parentName?: string | null;
+}
+
+export function parseMetadata(metadata: string): ActivityMetadata {
+  try {
+    return JSON.parse(metadata);
+  } catch {
+    return {};
+  }
+}
+
+export function formatRelativeTime(date: Date): string {
+  const now = new Date();
+  const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+
+  if (diffInSeconds < 60) {
+    return "just now";
+  }
+
+  const diffInMinutes = Math.floor(diffInSeconds / 60);
+  if (diffInMinutes < 60) {
+    return `${diffInMinutes} minute${diffInMinutes > 1 ? "s" : ""} ago`;
+  }
+
+  const diffInHours = Math.floor(diffInMinutes / 60);
+  if (diffInHours < 24) {
+    return `${diffInHours} hour${diffInHours > 1 ? "s" : ""} ago`;
+  }
+
+  const diffInDays = Math.floor(diffInHours / 24);
+  if (diffInDays < 7) {
+    return `${diffInDays} day${diffInDays > 1 ? "s" : ""} ago`;
+  }
+
+  const diffInWeeks = Math.floor(diffInDays / 7);
+  if (diffInWeeks < 4) {
+    return `${diffInWeeks} week${diffInWeeks > 1 ? "s" : ""} ago`;
+  }
+
+  return date.toLocaleDateString();
+}
+
+export function getEventTypeLabel(eventType: EventType): string {
+  const labels: Record<EventType, string> = {
+    submission: "Submission",
+    download: "Download",
+    upload: "Upload",
+    folder_created: "Folder Created",
+    folder_deleted: "Folder Deleted",
+    file_deleted: "File Deleted",
+    announcement_created: "Announcement Created",
+    announcement_updated: "Announcement Updated",
+    announcement_deleted: "Announcement Deleted",
+    announcement_dismissed: "Announcement Dismissed",
+    teacher_login: "Teacher Login",
+    stream_created: "Stream Created",
+    stream_deleted: "Stream Deleted",
+    system: "System",
+  };
+  return labels[eventType] || eventType;
+}

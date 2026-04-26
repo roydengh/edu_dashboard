@@ -51,6 +51,7 @@ import {
   AlertTriangle,
   Info,
   Calendar,
+  Activity,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -292,6 +293,8 @@ export default function TeacherDashboard() {
     formData.append("file", file);
     formData.append("uploaderRole", "teacher");
     if (currentFolderId) formData.append("folderId", currentFolderId);
+    formData.append("grade", selectedGrade || "");
+    formData.append("stream", selectedStream || "");
 
     const res = await fetch("/api/upload", { method: "POST", body: formData });
     if (res.ok) {
@@ -569,6 +572,10 @@ export default function TeacherDashboard() {
               <span className="sr-only">Menu</span>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuItem onClick={() => router.push("/teacher/activity")}>
+                <Activity className="size-4 mr-2" /> Activity Feed
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => setActiveTab("files")}>
                 <FolderIcon className="size-4 mr-2" /> Files
               </DropdownMenuItem>
