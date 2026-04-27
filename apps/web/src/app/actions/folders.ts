@@ -1,6 +1,6 @@
 "use server";
 
-import { eq, isNull } from "drizzle-orm";
+import { eq, isNull, and } from "drizzle-orm";
 import { db } from "@my-better-t-app/db";
 import { folders, files, downloadLogs } from "@my-better-t-app/db/schema";
 import { randomUUID } from "crypto";
@@ -9,9 +9,15 @@ import { join } from "path";
 import { checkTeacherAuth } from "@/app/actions/auth";
 import { logActivity } from "./activity";
 
-export async function getFolders(parentId: string | null) {
+export async function getFolders(parentId: string | null, grade?: string) {
   if (parentId === null) {
+    if (grade) {
+      return db.select().from(folders).where(and(isNull(folders.parentId), eq(folders.grade, grade))).orderBy(folders.name);
+    }
     return db.select().from(folders).where(isNull(folders.parentId)).orderBy(folders.name);
+  }
+  if (grade) {
+    return db.select().from(folders).where(and(eq(folders.parentId, parentId), eq(folders.grade, grade))).orderBy(folders.name);
   }
   return db.select().from(folders).where(eq(folders.parentId, parentId)).orderBy(folders.name);
 }
@@ -20,13 +26,27 @@ export async function getAllFolders() {
   return db.select().from(folders).orderBy(folders.name);
 }
 
-export async function createFolder(name: string, parentId: string | null) {
+export async function createFolder(name: string, parentId: string | null, grade?: string) {
   if (!(await checkTeacherAuth())) return { error: "Unauthorized" };
   const id = randomUUID();
+  
+  let folderGrade = grade;
+  if (!folderGrade && parentId) {
+    const parent = await db.select().from(folders).where(eq(folders.id, parentId)).get();
+    if (parent) {
+      folderGrade = parent.grade;
+    }
+  }
+  
+  if (!folderGrade) {
+    return { error: "Grade is required" };
+  }
+  
   await db.insert(folders).values({
     id,
     name,
     parentId: parentId || null,
+    grade: folderGrade,
     createdAt: new Date(),
     updatedAt: new Date(),
   });

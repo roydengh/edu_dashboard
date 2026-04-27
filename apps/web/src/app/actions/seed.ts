@@ -8,6 +8,7 @@ import { randomUUID } from "crypto";
 import { SUBJECTS } from "./subjects";
 
 const SUBFOLDERS = ["Homeworks", "Assignments", "Projects"];
+const GRADES = ["10", "11", "12"];
 
 export async function seedSubjectFolders() {
   const existingRootFolders = await db
@@ -23,32 +24,37 @@ export async function seedSubjectFolders() {
     };
   }
 
-  for (const subject of SUBJECTS) {
-    const subjectId = randomUUID();
-    await db.insert(folders).values({
-      id: subjectId,
-      name: subject,
-      parentId: null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
-
-    for (const sub of SUBFOLDERS) {
+  for (const grade of GRADES) {
+    for (const subject of SUBJECTS) {
+      const subjectId = randomUUID();
       await db.insert(folders).values({
-        id: randomUUID(),
-        name: sub,
-        parentId: subjectId,
+        id: subjectId,
+        name: subject,
+        parentId: null,
+        grade: grade,
         createdAt: new Date(),
         updatedAt: new Date(),
       });
+
+      for (const sub of SUBFOLDERS) {
+        await db.insert(folders).values({
+          id: randomUUID(),
+          name: sub,
+          parentId: subjectId,
+          grade: grade,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        });
+      }
     }
   }
 
   return {
     success: true,
+    grades: GRADES.length,
     subjects: SUBJECTS.length,
-    subfolders: SUBJECTS.length * SUBFOLDERS.length,
-    total: SUBJECTS.length + SUBJECTS.length * SUBFOLDERS.length,
+    subfolders: GRADES.length * SUBJECTS.length * SUBFOLDERS.length,
+    total: GRADES.length * SUBJECTS.length * (SUBFOLDERS.length + 1),
   };
 }
 

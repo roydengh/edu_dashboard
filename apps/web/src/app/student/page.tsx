@@ -24,7 +24,7 @@ import { getStreams, type StreamWithSubjects } from "@/app/actions/streams";
 import { getAnnouncements, dismissAnnouncement, type Announcement } from "@/app/actions/announcements";
 import { AnnouncementBanner } from "@/components/announcement-banner";
 
-type Folder = { id: string; name: string; parentId: string | null; createdAt: Date; updatedAt: Date };
+type Folder = { id: string; name: string; parentId: string | null; grade: string; createdAt: Date; updatedAt: Date };
 type FileItem = { id: string; name: string; originalName: string; mimeType: string; size: number; folderId: string | null; uploadedBy: string | null; createdAt: Date };
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -106,7 +106,7 @@ export default function StudentPage() {
     setLoading(true);
     try {
       const [folderList, fileList] = await Promise.all([
-        getFolders(folderId),
+        getFolders(folderId, grade),
         getFiles(folderId),
       ]);
       setFolders(folderList as Folder[]);
@@ -115,7 +115,7 @@ export default function StudentPage() {
       toast.error("Failed to load content");
     }
     setLoading(false);
-  }, []);
+  }, [grade]);
 
   useEffect(() => {
     if (grade && stream) {

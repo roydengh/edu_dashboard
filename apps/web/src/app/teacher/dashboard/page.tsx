@@ -91,7 +91,7 @@ import {
   type UpdateAnnouncementData,
 } from "@/app/actions/announcements";
 
-type Folder = { id: string; name: string; parentId: string | null; createdAt: Date; updatedAt: Date };
+type Folder = { id: string; name: string; parentId: string | null; grade: string; createdAt: Date; updatedAt: Date };
 type FileWithCount = { id: string; name: string; originalName: string; mimeType: string; size: number; folderId: string | null; uploadedBy: string | null; createdAt: Date; submissionCount: number };
 
 export default function TeacherDashboard() {
@@ -161,7 +161,7 @@ export default function TeacherDashboard() {
     setLoading(true);
     try {
       const [folderList, fileList] = await Promise.all([
-        getFolders(folderId),
+        getFolders(folderId, selectedGrade),
         getFilesWithSubmissionCount(folderId),
       ]);
       setFolders(folderList as Folder[]);
@@ -170,7 +170,7 @@ export default function TeacherDashboard() {
       toast.error("Failed to load content");
     }
     setLoading(false);
-  }, []);
+  }, [selectedGrade]);
 
   const loadStreams = useCallback(async () => {
     try {
@@ -254,7 +254,7 @@ export default function TeacherDashboard() {
 
   async function handleCreateFolder() {
     if (!newFolderName.trim()) return;
-    await createFolder(newFolderName.trim(), currentFolderId);
+    await createFolder(newFolderName.trim(), currentFolderId, selectedGrade);
     setNewFolderName("");
     setNewFolderOpen(false);
     toast.success("Folder created");
