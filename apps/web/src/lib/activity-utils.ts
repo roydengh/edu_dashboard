@@ -12,6 +12,7 @@ export type EventType =
   | "teacher_login"
   | "stream_created"
   | "stream_deleted"
+  | "stream_duplicated"
   | "system";
 
 export type UserRole = "student" | "teacher" | "system";
@@ -41,6 +42,11 @@ export interface ActivityMetadata {
   streamName?: string | null;
   subjectName?: string | null;
   targetGrade?: string | null;
+  grade?: string | null;
+  sourceStreamId?: string | null;
+  newStreamId?: string | null;
+  fromGrade?: string | null;
+  toGrade?: string | null;
   priority?: string | null;
   details?: string | null;
   parentName?: string | null;
@@ -100,6 +106,7 @@ export function getEventTypeLabel(eventType: EventType): string {
     teacher_login: "Teacher Login",
     stream_created: "Stream Created",
     stream_deleted: "Stream Deleted",
+    stream_duplicated: "Stream Duplicated",
     system: "System",
   };
   return labels[eventType] || eventType;

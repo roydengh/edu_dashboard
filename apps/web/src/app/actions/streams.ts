@@ -12,13 +12,17 @@ export type StreamWithSubjects = {
   key: string;
   name: string;
   icon: string;
+  grade: string;
   subjects: string[];
   createdAt: Date;
   updatedAt: Date;
 };
 
-export async function getStreams(): Promise<StreamWithSubjects[]> {
-  const allStreams = await db.select().from(streams).orderBy(streams.key);
+export async function getStreams(grade?: string): Promise<StreamWithSubjects[]> {
+  const allStreams = grade
+    ? await db.select().from(streams).where(eq(streams.grade, grade)).orderBy(streams.key)
+    : await db.select().from(streams).orderBy(streams.grade, streams.key);
+
   const allSubjects = await db.select().from(streamSubjects);
 
   const subjectsByStreamId = new Map<string, string[]>();
@@ -33,24 +37,31 @@ export async function getStreams(): Promise<StreamWithSubjects[]> {
     key: stream.key,
     name: stream.name,
     icon: stream.icon,
+    grade: stream.grade,
     subjects: subjectsByStreamId.get(stream.id) ?? [],
     createdAt: stream.createdAt,
     updatedAt: stream.updatedAt,
   }));
 }
 
-export async function createStream(key: string, name: string, icon: string) {
+export async function createStream(key: string, name: string, icon: string, grade: string) {
   if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
-  const existing = await db.select().from(streams).where(eq(streams.key, key)).limit(1);
+
+  const existing = await db.select().from(streams)
+    .where(and(eq(streams.key, key), eq(streams.grade, grade)))
+    .limit(1);
+
   if (existing.length > 0) {
-    return { success: false, error: `Stream with key "${key}" already exists` };
+    return { success: false, error: `Stream with key "${key}" already exists in Grade ${grade}` };
   }
+
   const id = randomUUID();
   await db.insert(streams).values({
     id,
     key,
     name,
     icon,
+    grade,
     createdAt: new Date(),
     updatedAt: new Date(),
   });
@@ -63,6 +74,7 @@ export async function createStream(key: string, name: string, icon: string) {
       streamId: id,
       streamKey: key,
       streamName: name,
+      grade,
     },
   );
 
@@ -92,6 +104,57 @@ export async function deleteStream(streamId: string) {
   return { success: true };
 }
 
+export async function duplicateStream(streamId: string, targetGrade: string, newName?: string) {
+  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
+
+  const sourceStream = await db.select().from(streams).where(eq(streams.id, streamId)).get();
+  if (!sourceStream) return { success: false, error: "Stream not found" };
+
+  const existing = await db.select().from(streams)
+    .where(and(eq(streams.key, sourceStream.key), eq(streams.grade, targetGrade)))
+    .limit(1);
+
+  if (existing.length > 0) {
+    return { success: false, error: `Stream with key "${sourceStream.key}" already exists in Grade ${targetGrade}` };
+  }
+
+  const newStreamId = randomUUID();
+  await db.insert(streams).values({
+    id: newStreamId,
+    key: sourceStream.key,
+    name: newName || sourceStream.name,
+    icon: sourceStream.icon,
+    grade: targetGrade,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  });
+
+  const subjects = await db.select().from(streamSubjects).where(eq(streamSubjects.streamId, streamId));
+  for (const subject of subjects) {
+    await db.insert(streamSubjects).values({
+      id: randomUUID(),
+      streamId: newStreamId,
+      subjectName: subject.subjectName,
+      createdAt: new Date(),
+    });
+  }
+
+  await logActivity(
+    "stream_duplicated",
+    "teacher",
+    "Teacher",
+    {
+      sourceStreamId: streamId,
+      newStreamId,
+      streamKey: sourceStream.key,
+      fromGrade: sourceStream.grade,
+      toGrade: targetGrade,
+    },
+  );
+
+  return { success: true, id: newStreamId };
+}
+
 export async function addSubjectToStream(streamId: string, subjectName: string) {
   if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
   const existing = await db
@@ -118,97 +181,4 @@ export async function removeSubjectFromStream(streamId: string, subjectName: str
     .delete(streamSubjects)
     .where(and(eq(streamSubjects.streamId, streamId), eq(streamSubjects.subjectName, subjectName)));
   return { success: true };
-}
-
-export async function seedDefaultStreams() {
-  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
-
-  const existing = await db.select().from(streams).limit(1);
-  if (existing.length > 0) {
-    return { success: false, error: "Streams already exist. Delete existing streams first." };
-  }
-
-  const defaults: { key: string; name: string; icon: string; subjects: string[] }[] = [
-    {
-      key: "A",
-      name: "Science",
-      icon: "Beaker",
-      subjects: [
-        "Mathematics",
-        "Physical Sciences",
-        "Life Sciences",
-        "English Home Language",
-        "Afrikaans First Additional Language",
-        "Life Orientation",
-      ],
-    },
-    {
-      key: "B",
-      name: "Commerce",
-      icon: "Briefcase",
-      subjects: [
-        "Accounting",
-        "Business Studies",
-        "Economics",
-        "Mathematical Literacy",
-        "English Home Language",
-        "Afrikaans First Additional Language",
-        "Life Orientation",
-      ],
-    },
-    {
-      key: "C",
-      name: "Social Sciences",
-      icon: "Globe",
-      subjects: [
-        "History",
-        "Geography",
-        "Religious Studies",
-        "Mathematical Literacy",
-        "English Home Language",
-        "Afrikaans First Additional Language",
-        "Life Orientation",
-      ],
-    },
-    {
-      key: "D",
-      name: "Arts & Technical",
-      icon: "Palette",
-      subjects: [
-        "Visual Arts",
-        "Music",
-        "Dance Studies",
-        "Dramatic Arts",
-        "Design",
-        "Consumer Studies",
-        "Hospitality Studies",
-        "Tourism",
-        "English Home Language",
-        "Afrikaans First Additional Language",
-        "Life Orientation",
-      ],
-    },
-  ];
-
-  for (const def of defaults) {
-    const streamId = randomUUID();
-    await db.insert(streams).values({
-      id: streamId,
-      key: def.key,
-      name: def.name,
-      icon: def.icon,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
-    for (const subject of def.subjects) {
-      await db.insert(streamSubjects).values({
-        id: randomUUID(),
-        streamId,
-        subjectName: subject,
-        createdAt: new Date(),
-      });
-    }
-  }
-
-  return { success: true, count: defaults.length };
 }

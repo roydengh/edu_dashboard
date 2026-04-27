@@ -65,7 +65,7 @@ export default function StudentPage() {
     if (savedGrade) setGrade(savedGrade);
     if (savedStream) setStream(savedStream);
     setGradeLoaded(true);
-    getStreams().then(setStreamsData).catch(() => {});
+    getStreams(savedGrade || undefined).then(setStreamsData).catch(() => {});
     seedIfEmpty().catch(() => {});
   }, []);
 
@@ -95,6 +95,12 @@ export default function StudentPage() {
     setFolderPath([{ id: null, name: "Subjects" }]);
   }
 
+  useEffect(() => {
+    if (grade) {
+      getStreams(grade).then(setStreamsData).catch(() => {});
+    }
+  }, [grade]);
+
   const streamSubjects = stream ? streamsData.find((s) => s.key === stream)?.subjects ?? [] : [];
   const filteredFolders = folders.filter(
     (f) => f.parentId !== null || streamSubjects.length === 0 || streamSubjects.includes(f.name)
@@ -106,7 +112,7 @@ export default function StudentPage() {
     setLoading(true);
     try {
       const [folderList, fileList] = await Promise.all([
-        getFolders(folderId, grade),
+        getFolders(folderId, grade || undefined),
         getFiles(folderId),
       ]);
       setFolders(folderList as Folder[]);

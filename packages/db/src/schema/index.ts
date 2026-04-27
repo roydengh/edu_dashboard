@@ -32,6 +32,7 @@ export const streams = sqliteTable("streams", {
   key: text("key").notNull(),
   name: text("name").notNull(),
   icon: text("icon").notNull(),
+  grade: text("grade").notNull(),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
   updatedAt: integer("updated_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
 });

@@ -1,7 +1,7 @@
 "use server";
 
 import { db } from "@my-better-t-app/db";
-import { folders, files, downloadLogs, dismissedAnnouncements } from "@my-better-t-app/db/schema";
+import { folders, files, downloadLogs, dismissedAnnouncements, streams, streamSubjects } from "@my-better-t-app/db/schema";
 import { eq, isNull, sql } from "drizzle-orm";
 import { randomUUID } from "crypto";
 
@@ -62,6 +62,8 @@ export async function clearAllFolders() {
   await db.delete(downloadLogs);
   await db.delete(dismissedAnnouncements);
   await db.delete(files);
+  await db.delete(streamSubjects);
+  await db.delete(streams);
   await db.delete(folders);
   return { success: true };
 }
