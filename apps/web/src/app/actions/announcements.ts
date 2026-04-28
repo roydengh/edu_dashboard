@@ -67,7 +67,6 @@ export async function getAnnouncements(grade?: string): Promise<Announcement[]> 
       sameSite: "lax",
       maxAge: 60 * 60 * 24,
     });
-    return allAnnouncements;
   }
 
   const dismissedIds = await db

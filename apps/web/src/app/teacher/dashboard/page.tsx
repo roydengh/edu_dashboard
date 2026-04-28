@@ -132,7 +132,7 @@ export default function TeacherDashboard() {
     ? streamsData.find((s) => s.key === selectedStream)?.subjects ?? []
     : [];
   const filteredFolders = folders.filter(
-    (f) => f.parentId !== null || streamSubjects.length === 0 || streamSubjects.includes(f.name)
+    (f) => f.parentId !== null || streamSubjects.includes(f.name)
   );
 
   const [newStreamOpen, setNewStreamOpen] = useState(false);

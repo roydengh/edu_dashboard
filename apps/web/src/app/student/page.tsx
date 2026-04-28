@@ -103,10 +103,13 @@ export default function StudentPage() {
 
   const streamSubjects = stream ? streamsData.find((s) => s.key === stream)?.subjects ?? [] : [];
   const filteredFolders = folders.filter(
-    (f) => f.parentId !== null || streamSubjects.length === 0 || streamSubjects.includes(f.name)
+    (f) => f.parentId !== null || streamSubjects.includes(f.name)
   );
 
-  const canUpload = folderPath.length >= 3 && folders.length === 0;
+  // Students can only upload in leaf folders (folders with no subfolders) and at least 2 levels deep
+  const isLeafFolder = folders.length === 0;
+  const isDeepEnough = folderPath.length >= 2;
+  const canUpload = isLeafFolder && isDeepEnough;
 
   const loadContent = useCallback(async (folderId: string | null) => {
     setLoading(true);

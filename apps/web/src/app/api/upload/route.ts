@@ -10,6 +10,37 @@ import { checkTeacherAuth } from "@/app/actions/auth";
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 
+const ALLOWED_FILE_TYPES = [
+  // Documents
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "text/plain",
+  "text/csv",
+  // Images
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/gif",
+  "image/webp",
+  // Archives
+  "application/zip",
+  "application/x-rar-compressed",
+  "application/x-7z-compressed",
+  // Code files
+  "text/javascript",
+  "application/javascript",
+  "text/html",
+  "text/css",
+  "application/json",
+  "text/xml",
+  "application/xml",
+];
+
 async function folderHasChildren(folderId: string): Promise<boolean> {
   const children = await db.select({ id: folders.id }).from(folders).where(eq(folders.parentId, folderId)).limit(1);
   return children.length > 0;
@@ -29,6 +60,17 @@ export async function POST(request: NextRequest) {
 
     if (file.size > MAX_FILE_SIZE) {
       return NextResponse.json({ error: "File too large (max 50MB)" }, { status: 413 });
+    }
+
+    // Validate file type
+    const fileType = file.type.toLowerCase();
+    if (!ALLOWED_FILE_TYPES.includes(fileType)) {
+      return NextResponse.json(
+        {
+          error: "Invalid file type. Allowed types: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, TXT, CSV, JPEG, PNG, GIF, WebP, ZIP, RAR, 7Z, and code files",
+        },
+        { status: 415 }
+      );
     }
 
     if (uploaderRole === "teacher") {

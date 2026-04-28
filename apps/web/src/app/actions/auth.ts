@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { logActivity } from "./activity";
 
-const TEACHER_PASSCODE = "1234";
+const TEACHER_PASSCODE = process.env.TEACHER_PASSCODE || "1234";
 const COOKIE_NAME = "teacher_auth";
 
 export async function loginTeacher(passcode: string) {

@@ -125,9 +125,11 @@ export async function deleteFile(id: string) {
 export async function checkAndRecordDownload(fileId: string) {
   const cookieStore = await cookies();
   let sessionId = cookieStore.get("session_id")?.value;
+  let shouldSetCookie = false;
 
   if (!sessionId) {
     sessionId = randomUUID();
+    shouldSetCookie = true;
   }
 
   const existing = await db
@@ -136,6 +138,14 @@ export async function checkAndRecordDownload(fileId: string) {
     .where(and(eq(downloadLogs.fileId, fileId), eq(downloadLogs.sessionId, sessionId)));
 
   if (existing.length > 0) {
+    // Set cookie if we generated a new session ID, even if download is not allowed
+    if (shouldSetCookie) {
+      cookieStore.set("session_id", sessionId, {
+        httpOnly: true,
+        sameSite: "lax",
+        maxAge: 60 * 60 * 24, // 24 hours
+      });
+    }
     return { allowed: false, sessionId, reason: "already_downloaded" };
   }
 
@@ -145,6 +155,15 @@ export async function checkAndRecordDownload(fileId: string) {
     sessionId,
     downloadedAt: new Date(),
   });
+
+  // Set cookie if we generated a new session ID
+  if (shouldSetCookie) {
+    cookieStore.set("session_id", sessionId, {
+      httpOnly: true,
+      sameSite: "lax",
+      maxAge: 60 * 60 * 24, // 24 hours
+    });
+  }
 
   const file = await db.select().from(files).where(eq(files.id, fileId)).get();
   if (file) {
