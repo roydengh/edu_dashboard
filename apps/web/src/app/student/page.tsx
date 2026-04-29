@@ -286,7 +286,7 @@ export default function StudentPage() {
               const Icon = ICON_MAP[s.icon] ?? Beaker;
               const iconColor = ICON_COLOR_MAP[s.icon] ?? "text-emerald-400";
               return (
-                <button key={s.key} onClick={() => selectStream(s.key)} className="group">
+                <button key={s.id} onClick={() => selectStream(s.key)} className="group">
                   <Card className="h-full transition-colors hover:bg-accent/50 cursor-pointer">
                     <CardHeader>
                       <CardTitle className="flex items-center gap-2 text-lg">
