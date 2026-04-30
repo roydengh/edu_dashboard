@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@my-better-t-app/ui/components/button";
 import { Input } from "@my-better-t-app/ui/components/input";
 import { Label } from "@my-better-t-app/ui/components/label";
-import { Card, CardHeader, CardTitle, CardDescription } from "@my-better-t-app/ui/components/card";
 import {
   Dialog,
   DialogTrigger,
@@ -15,37 +15,25 @@ import {
   DialogFooter,
   DialogClose,
 } from "@my-better-t-app/ui/components/dialog";
-import { FolderIcon, FileIcon, ArrowLeft, Upload, Download, GraduationCap, Beaker, Briefcase, Globe, Palette, RotateCcw } from "lucide-react";
+import { FolderIcon, FileIcon, ArrowLeft, Upload, Download, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { getFolders } from "@/app/actions/folders";
 import { getFiles } from "@/app/actions/files";
 import { seedIfEmpty } from "@/app/actions/seed";
 import { getStreams, type StreamWithSubjects } from "@/app/actions/streams";
 import { getAnnouncements, dismissAnnouncement, type Announcement } from "@/app/actions/announcements";
+import { getStudentSession, logoutStudent } from "@/app/actions/auth";
 import { AnnouncementBanner } from "@/components/announcement-banner";
 
 type Folder = { id: string; name: string; parentId: string | null; grade: string; createdAt: Date; updatedAt: Date };
 type FileItem = { id: string; name: string; originalName: string; mimeType: string; size: number; folderId: string | null; uploadedBy: string | null; createdAt: Date };
-
-const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
-  Beaker,
-  Briefcase,
-  Globe,
-  Palette,
-};
-
-const ICON_COLOR_MAP: Record<string, string> = {
-  Beaker: "text-emerald-400",
-  Briefcase: "text-amber-400",
-  Globe: "text-sky-400",
-  Palette: "text-violet-400",
-};
+type StudentSession = { id: string; username: string; studentNumber: string; grade: string; stream: string };
 
 export default function StudentPage() {
+  const router = useRouter();
   const downloadedThisSession = useRef(new Set<string>());
-  const [grade, setGrade] = useState<string | null>(null);
-  const [stream, setStream] = useState<string | null>(null);
-  const [gradeLoaded, setGradeLoaded] = useState(false);
+  const [session, setSession] = useState<StudentSession | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
   const [currentFolderId, setCurrentFolderId] = useState<string | null>(null);
   const [folderPath, setFolderPath] = useState<{ id: string | null; name: string }[]>([{ id: null, name: "Subjects" }]);
   const [folders, setFolders] = useState<Folder[]>([]);
@@ -53,69 +41,45 @@ export default function StudentPage() {
   const [loading, setLoading] = useState(true);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
-  const [studentName, setStudentName] = useState("");
   const [uploading, setUploading] = useState(false);
   const [streamsData, setStreamsData] = useState<StreamWithSubjects[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const savedGrade = sessionStorage.getItem("studentGrade");
-    const savedStream = sessionStorage.getItem("studentStream");
-    if (savedGrade) setGrade(savedGrade);
-    if (savedStream) setStream(savedStream);
-    setGradeLoaded(true);
-    getStreams(savedGrade || undefined).then(setStreamsData).catch(() => {});
-    seedIfEmpty().catch(() => {});
-  }, []);
-
-  function selectGrade(g: string) {
-    setGrade(g);
-    sessionStorage.setItem("studentGrade", g);
-  }
-
-  function selectStream(s: string) {
-    setStream(s);
-    sessionStorage.setItem("studentStream", s);
-  }
-
-  function changeStream() {
-    setStream(null);
-    sessionStorage.removeItem("studentStream");
-    setCurrentFolderId(null);
-    setFolderPath([{ id: null, name: "Subjects" }]);
-  }
-
-  function changeGrade() {
-    setGrade(null);
-    setStream(null);
-    sessionStorage.removeItem("studentGrade");
-    sessionStorage.removeItem("studentStream");
-    setCurrentFolderId(null);
-    setFolderPath([{ id: null, name: "Subjects" }]);
-  }
+    getStudentSession().then((s) => {
+      if (!s) {
+        router.push("/student/login" as any);
+        return;
+      }
+      setSession(s);
+      setAuthLoading(false);
+      getStreams(s.grade).then(setStreamsData).catch(() => {});
+      seedIfEmpty().catch(() => {});
+    });
+  }, [router]);
 
   useEffect(() => {
-    if (grade) {
-      getStreams(grade).then(setStreamsData).catch(() => {});
-    }
-  }, [grade]);
+    if (!session) return;
+    getAnnouncements(session.grade).then(setAnnouncements).catch(() => {});
+  }, [session]);
 
-  const streamSubjects = stream ? streamsData.find((s) => s.key === stream)?.subjects ?? [] : [];
+  const streamKey = session?.stream ?? "";
+  const streamSubjects = streamKey ? streamsData.find((s) => s.key === streamKey)?.subjects ?? [] : [];
   const filteredFolders = folders.filter(
     (f) => f.parentId !== null || streamSubjects.includes(f.name)
   );
 
-  // Students can only upload in leaf folders (folders with no subfolders) and at least 2 levels deep
   const isLeafFolder = folders.length === 0;
   const isDeepEnough = folderPath.length >= 2;
   const canUpload = isLeafFolder && isDeepEnough;
 
   const loadContent = useCallback(async (folderId: string | null) => {
+    if (!session) return;
     setLoading(true);
     try {
       const [folderList, fileList] = await Promise.all([
-        getFolders(folderId, grade || undefined),
+        getFolders(folderId, session.grade),
         getFiles(folderId),
       ]);
       setFolders(folderList as Folder[]);
@@ -124,24 +88,13 @@ export default function StudentPage() {
       toast.error("Failed to load content");
     }
     setLoading(false);
-  }, [grade]);
+  }, [session]);
 
   useEffect(() => {
-    if (grade && stream) {
+    if (session) {
       loadContent(currentFolderId);
     }
-  }, [currentFolderId, loadContent, grade, stream]);
-
-  useEffect(() => {
-    const loadAnnouncements = async () => {
-      try {
-        const data = await getAnnouncements(grade || undefined);
-        setAnnouncements(data);
-      } catch {
-      }
-    };
-    loadAnnouncements();
-  }, [grade]);
+  }, [currentFolderId, loadContent, session]);
 
   function navigateToFolder(folder: Folder) {
     setCurrentFolderId(folder.id);
@@ -179,16 +132,16 @@ export default function StudentPage() {
   }
 
   async function handleUpload() {
-    if (!uploadFile || !studentName.trim() || !currentFolderId) return;
+    if (!uploadFile || !currentFolderId || !session) return;
     setUploading(true);
 
     const formData = new FormData();
     formData.append("file", uploadFile);
-    formData.append("studentName", studentName.trim());
+    formData.append("studentName", session.username);
     formData.append("uploaderRole", "student");
     formData.append("folderId", currentFolderId);
-    formData.append("grade", grade || "");
-    formData.append("stream", stream || "");
+    formData.append("grade", session.grade);
+    formData.append("stream", session.stream);
 
     try {
       const res = await fetch("/api/upload", { method: "POST", body: formData });
@@ -196,7 +149,6 @@ export default function StudentPage() {
         toast.success("File submitted successfully!");
         setUploadOpen(false);
         setUploadFile(null);
-        setStudentName("");
         loadContent(currentFolderId);
       } else {
         toast.error("Upload failed");
@@ -216,8 +168,12 @@ export default function StudentPage() {
     setUploadOpen(open);
     if (!open) {
       setUploadFile(null);
-      setStudentName("");
     }
+  }
+
+  async function handleLogout() {
+    await logoutStudent();
+    router.push("/student/login" as any);
   }
 
   function formatFileSize(bytes: number) {
@@ -226,95 +182,18 @@ export default function StudentPage() {
     return `${(bytes / 1048576).toFixed(1)} MB`;
   }
 
+  if (authLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[80vh]">
+        <p className="text-muted-foreground">Loading...</p>
+      </div>
+    );
+  }
+
+  if (!session) return null;
+
   return (
     <div className="container mx-auto max-w-4xl px-4 py-4">
-      {!gradeLoaded ? null : !grade ? (
-        <>
-          {announcements.map((announcement) => (
-            <AnnouncementBanner
-              key={announcement.id}
-              announcement={announcement}
-              onDismiss={handleDismissAnnouncement}
-            />
-          ))}
-          <div className="flex flex-col items-center justify-center min-h-[80vh] px-4">
-          <div className="text-center mb-10">
-            <h1 className="text-3xl font-bold tracking-tight mb-2">Select Your Grade</h1>
-            <p className="text-muted-foreground">Choose your grade to continue</p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 w-full max-w-2xl">
-            {["10", "11", "12"].map((g) => (
-              <button key={g} onClick={() => selectGrade(g)} className="group">
-                <Card className="h-full transition-colors hover:bg-accent/50 cursor-pointer min-h-[180px]">
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2 text-lg">
-                      <GraduationCap className="size-5 text-rose-400" />
-                      Grade {g}
-                    </CardTitle>
-                    <CardDescription>Grade {g} learner</CardDescription>
-                  </CardHeader>
-                </Card>
-              </button>
-            ))}
-          </div>
-        </div>
-        </>
-      ) : !stream ? (
-        <>
-          {announcements.map((announcement) => (
-            <AnnouncementBanner
-              key={announcement.id}
-              announcement={announcement}
-              onDismiss={handleDismissAnnouncement}
-            />
-          ))}
-          <div className="flex flex-col items-center justify-center min-h-[80vh] px-4">
-          <div className="text-center mb-10">
-            <h1 className="text-3xl font-bold tracking-tight mb-2">Select Your Stream</h1>
-            <p className="text-muted-foreground">
-              Grade {grade} &mdash; choose your subject stream
-            </p>
-          </div>
-          {streamsData.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground">
-              <GraduationCap className="size-12 mx-auto mb-3 opacity-50" />
-              <p className="text-sm">No streams available yet. Please contact your teacher.</p>
-            </div>
-          ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full max-w-3xl">
-            {streamsData.map((s) => {
-              const Icon = ICON_MAP[s.icon] ?? Beaker;
-              const iconColor = ICON_COLOR_MAP[s.icon] ?? "text-emerald-400";
-              return (
-                <button key={s.id} onClick={() => selectStream(s.key)} className="group">
-                  <Card className="h-full transition-colors hover:bg-accent/50 cursor-pointer">
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2 text-lg">
-                        <Icon className={`size-5 ${iconColor}`} />
-                        Stream {s.key} &mdash; {s.name}
-                      </CardTitle>
-                      <CardDescription className="mt-2">
-                        <span className="text-xs leading-relaxed">
-                          {s.subjects.join(" · ")}
-                        </span>
-                      </CardDescription>
-                    </CardHeader>
-                  </Card>
-                </button>
-              );
-            })}
-          </div>
-          )}
-          <button
-            onClick={changeGrade}
-            className="mt-6 text-sm text-muted-foreground hover:text-foreground flex items-center gap-1"
-          >
-            <RotateCcw className="size-3.5" /> Change Grade
-          </button>
-        </div>
-        </>
-      ) : (
-      <>
       {announcements.map((announcement) => (
         <AnnouncementBanner
           key={announcement.id}
@@ -324,77 +203,63 @@ export default function StudentPage() {
       ))}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
-          <h1 className="text-xl font-bold">Student View</h1>
+          <h1 className="text-xl font-bold">Welcome, {session.username}</h1>
           <span className="text-sm bg-primary/10 text-primary px-2 py-0.5 rounded-none font-medium">
-            Grade {grade} · Stream {stream} ({streamsData.find((s) => s.key === stream)?.name ?? ""})
+            Grade {session.grade} · Stream {session.stream} ({streamsData.find((s) => s.key === session.stream)?.name ?? ""})
           </span>
-          <button
-            onClick={changeStream}
-            className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
-          >
-            <RotateCcw className="size-3" /> Stream
-          </button>
-          <button
-            onClick={changeGrade}
-            className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
-          >
-            <RotateCcw className="size-3" /> Grade
-          </button>
         </div>
-        {canUpload && (
-          <Dialog open={uploadOpen} onOpenChange={handleUploadDialogOpenChange}>
-            <DialogTrigger render={<Button size="sm" className="min-h-[44px]" />}>
-              <Upload className="size-4" /> Submit File
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Submit File</DialogTitle>
-                <DialogDescription>
-                  Upload your work to {folderPath.map((p) => p.name).join(" / ")}
-                </DialogDescription>
-              </DialogHeader>
-              <div className="grid gap-4 py-2">
-                <div className="grid gap-1.5">
-                  <Label htmlFor="student-name">Your Name</Label>
-                  <Input
-                    id="student-name"
-                    placeholder="Enter your name"
-                    value={studentName}
-                    onChange={(e) => setStudentName(e.target.value)}
-                    maxLength={100}
-                    autoFocus
-                  />
+        <div className="flex items-center gap-2">
+          {canUpload && (
+            <Dialog open={uploadOpen} onOpenChange={handleUploadDialogOpenChange}>
+              <DialogTrigger render={<Button size="sm" className="min-h-[44px]" />}>
+                <Upload className="size-4" /> Submit File
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Submit File</DialogTitle>
+                  <DialogDescription>
+                    Upload your work to {folderPath.map((p) => p.name).join(" / ")}
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-2">
+                  <div className="grid gap-1.5">
+                    <Label>Submitting as</Label>
+                    <Input value={session.username} disabled className="bg-muted" />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label>File</Label>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      className="block w-full text-sm file:mr-2 file:py-2 file:px-3 file:border-0 file:bg-primary file:text-primary-foreground file:cursor-pointer min-h-[44px]"
+                      onChange={handleFileSelect}
+                    />
+                    {uploadFile && (
+                      <p className="text-xs text-muted-foreground">
+                        {uploadFile.name} ({formatFileSize(uploadFile.size)})
+                      </p>
+                    )}
+                  </div>
                 </div>
-                <div className="grid gap-1.5">
-                  <Label>File</Label>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    className="block w-full text-sm file:mr-2 file:py-2 file:px-3 file:border-0 file:bg-primary file:text-primary-foreground file:cursor-pointer min-h-[44px]"
-                    onChange={handleFileSelect}
-                  />
-                  {uploadFile && (
-                    <p className="text-xs text-muted-foreground">
-                      {uploadFile.name} ({formatFileSize(uploadFile.size)})
-                    </p>
-                  )}
-                </div>
-              </div>
-              <DialogFooter>
-                <DialogClose render={<Button variant="outline" className="min-h-[44px]" />}>
-                  Cancel
-                </DialogClose>
-                <Button
-                  onClick={handleUpload}
-                  disabled={!uploadFile || !studentName.trim() || uploading}
-                  className="min-h-[44px]"
-                >
-                  {uploading ? "Uploading..." : "Submit"}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        )}
+                <DialogFooter>
+                  <DialogClose render={<Button variant="outline" className="min-h-[44px]" />}>
+                    Cancel
+                  </DialogClose>
+                  <Button
+                    onClick={handleUpload}
+                    disabled={!uploadFile || uploading}
+                    className="min-h-[44px]"
+                  >
+                    {uploading ? "Uploading..." : "Submit"}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          )}
+          <Button variant="ghost" size="sm" onClick={handleLogout} className="min-h-[44px] text-muted-foreground">
+            <LogOut className="size-4" /> Logout
+          </Button>
+        </div>
       </div>
 
       <div className="flex items-center gap-1 text-sm mb-4 flex-wrap">
@@ -472,8 +337,6 @@ export default function StudentPage() {
           </div>
         )}
       </div>
-      </>
-      )}
     </div>
   );
 }

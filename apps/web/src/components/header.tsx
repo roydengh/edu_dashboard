@@ -13,6 +13,8 @@ export default function Header() {
     { to: "/teacher", label: "Teacher" },
   ] as const;
 
+  const showStudentLogin = pathname.startsWith("/student") && pathname !== "/student/login";
+
   return (
     <div>
       <div className="flex flex-row items-center justify-between px-2 py-1">

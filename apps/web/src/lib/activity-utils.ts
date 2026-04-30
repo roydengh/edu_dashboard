@@ -10,9 +10,14 @@ export type EventType =
   | "announcement_deleted"
   | "announcement_dismissed"
   | "teacher_login"
+  | "student_login"
   | "stream_created"
   | "stream_deleted"
   | "stream_duplicated"
+  | "student_import"
+  | "student_created"
+  | "student_updated"
+  | "student_deleted"
   | "system";
 
 export type UserRole = "student" | "teacher" | "system";
@@ -50,6 +55,15 @@ export interface ActivityMetadata {
   priority?: string | null;
   details?: string | null;
   parentName?: string | null;
+  studentId?: string | null;
+  username?: string | null;
+  imported?: number | null;
+  skipped?: number | null;
+  errorCount?: number | null;
+  oldGrade?: string | null;
+  oldStream?: string | null;
+  newGrade?: string | null;
+  newStream?: string | null;
 }
 
 export function parseMetadata(metadata: string): ActivityMetadata {
@@ -104,9 +118,14 @@ export function getEventTypeLabel(eventType: EventType): string {
     announcement_deleted: "Announcement Deleted",
     announcement_dismissed: "Announcement Dismissed",
     teacher_login: "Teacher Login",
+    student_login: "Student Login",
     stream_created: "Stream Created",
     stream_deleted: "Stream Deleted",
     stream_duplicated: "Stream Duplicated",
+    student_import: "Student Import",
+    student_created: "Student Created",
+    student_updated: "Student Updated",
+    student_deleted: "Student Deleted",
     system: "System",
   };
   return labels[eventType] || eventType;

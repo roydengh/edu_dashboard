@@ -116,3 +116,21 @@ export const messageVotes = sqliteTable("message_votes", {
   voteType: text("vote_type").notNull(), // 'upvote'
   votedAt: integer("voted_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
 });
+
+export const students = sqliteTable("students", {
+  id: text("id").primaryKey(),
+  username: text("username").notNull().unique(),
+  studentNumber: text("student_number").notNull().unique(),
+  grade: text("grade").notNull(),
+  stream: text("stream").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
+});
+
+export const studentSessions = sqliteTable("student_sessions", {
+  id: text("id").primaryKey(),
+  studentId: text("student_id").notNull().references(() => students.id, { onDelete: "cascade" }),
+  sessionToken: text("session_token").notNull().unique(),
+  expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
+});

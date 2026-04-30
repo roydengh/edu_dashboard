@@ -43,6 +43,13 @@
       "when": 1777291480877,
       "tag": "0005_good_meteorite",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1777551113186,
+      "tag": "0006_smiling_paibok",
+      "breakpoints": true
     }
   ]
 }

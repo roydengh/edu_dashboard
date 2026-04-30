@@ -1,8 +1,8 @@
 "use server";
 
 import { db } from "@my-better-t-app/db";
-import { streams, streamSubjects } from "@my-better-t-app/db/schema";
-import { eq, and } from "drizzle-orm";
+import { streams, streamSubjects, students } from "@my-better-t-app/db/schema";
+import { eq, and, count } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { checkTeacherAuth } from "@/app/actions/auth";
 import { logActivity } from "./activity";
@@ -86,6 +86,15 @@ export async function deleteStream(streamId: string) {
 
   const stream = await db.select().from(streams).where(eq(streams.id, streamId)).get();
   if (!stream) return { success: false, error: "Stream not found" };
+
+  const assignedStudents = await db
+    .select({ count: students.id })
+    .from(students)
+    .where(and(eq(students.grade, stream.grade), eq(students.stream, stream.key)));
+
+  if (assignedStudents.length > 0) {
+    return { success: false, error: `Cannot delete: ${assignedStudents.length} student(s) are assigned to this stream. Reassign or delete them first.` };
+  }
 
   await db.delete(streamSubjects).where(eq(streamSubjects.streamId, streamId));
   await db.delete(streams).where(eq(streams.id, streamId));
