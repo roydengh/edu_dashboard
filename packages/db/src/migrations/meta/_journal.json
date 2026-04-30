@@ -50,6 +50,13 @@
       "when": 1777551113186,
       "tag": "0006_smiling_paibok",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1777584451756,
+      "tag": "0007_lying_rhino",
+      "breakpoints": true
     }
   ]
 }

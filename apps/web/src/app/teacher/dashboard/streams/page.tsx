@@ -1,0 +1,423 @@
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import { Button } from "@my-better-t-app/ui/components/button";
+import { Input } from "@my-better-t-app/ui/components/input";
+import { Label } from "@my-better-t-app/ui/components/label";
+import { Card, CardHeader, CardTitle, CardContent } from "@my-better-t-app/ui/components/card";
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@my-better-t-app/ui/components/dialog";
+import {
+  Plus,
+  Trash2,
+  X,
+  GraduationCap,
+  Beaker,
+  Briefcase,
+  Globe,
+  Palette,
+  Upload,
+  Layers,
+} from "lucide-react";
+import { toast } from "sonner";
+import { SUBJECTS } from "@/app/actions/subjects";
+import {
+  getStreams,
+  createStream,
+  deleteStream,
+  addSubjectToStream,
+  removeSubjectFromStream,
+  duplicateStream,
+  type StreamWithSubjects,
+} from "@/app/actions/streams";
+import { getStudentCountForStream } from "@/app/actions/students";
+
+export default function StreamsPage() {
+  const [streamsData, setStreamsData] = useState<StreamWithSubjects[]>([]);
+  const [streamStudentCounts, setStreamStudentCounts] = useState<Record<string, number>>({});
+
+  const [newStreamOpen, setNewStreamOpen] = useState(false);
+  const [newStreamKey, setNewStreamKey] = useState("");
+  const [newStreamName, setNewStreamName] = useState("");
+  const [newStreamIcon, setNewStreamIcon] = useState("Beaker");
+  const [newStreamGrade, setNewStreamGrade] = useState("10");
+  const [addSubjectStreamId, setAddSubjectStreamId] = useState<string | null>(null);
+  const [selectedSubject, setSelectedSubject] = useState("");
+  const [duplicateOpen, setDuplicateOpen] = useState(false);
+  const [duplicateStreamData, setDuplicateStreamData] = useState<StreamWithSubjects | null>(null);
+  const [duplicateTargetGrade, setDuplicateTargetGrade] = useState("");
+  const [duplicateNewName, setDuplicateNewName] = useState("");
+
+  const loadStreams = useCallback(async () => {
+    try {
+      const data = await getStreams();
+      setStreamsData(data);
+      const counts: Record<string, number> = {};
+      for (const stream of data) {
+        counts[stream.id] = await getStudentCountForStream(stream.grade, stream.key);
+      }
+      setStreamStudentCounts(counts);
+    } catch {
+      toast.error("Failed to load streams");
+    }
+  }, []);
+
+  useEffect(() => {
+    loadStreams();
+  }, [loadStreams]);
+
+  async function handleCreateStream() {
+    if (!newStreamKey.trim() || !newStreamName.trim() || !newStreamGrade) return;
+    const result = await createStream(newStreamKey.trim(), newStreamName.trim(), newStreamIcon, newStreamGrade);
+    if (result.success) {
+      toast.success("Stream created");
+      setNewStreamOpen(false);
+      setNewStreamKey("");
+      setNewStreamName("");
+      setNewStreamIcon("Beaker");
+      setNewStreamGrade("10");
+      loadStreams();
+    } else {
+      toast.error(result.error);
+    }
+  }
+
+  async function handleDeleteStream(id: string, name: string) {
+    if (!confirm(`Delete stream "${name}" and all its subject assignments?`)) return;
+    const result = await deleteStream(id);
+    if (result.success) {
+      toast.success("Stream deleted");
+      loadStreams();
+    } else {
+      toast.error(result.error);
+    }
+  }
+
+  async function handleAddSubject(streamId: string, subjectName: string) {
+    const result = await addSubjectToStream(streamId, subjectName);
+    if (result.success) {
+      toast.success(`Added "${subjectName}"`);
+      setSelectedSubject("");
+      setAddSubjectStreamId(null);
+      loadStreams();
+    } else {
+      toast.error(result.error);
+    }
+  }
+
+  async function handleRemoveSubject(streamId: string, subjectName: string) {
+    const result = await removeSubjectFromStream(streamId, subjectName);
+    if (result.success) {
+      toast.success(`Removed "${subjectName}"`);
+      loadStreams();
+    } else {
+      toast.error(result.error);
+    }
+  }
+
+  async function handleDuplicateStream() {
+    if (!duplicateStreamData || !duplicateTargetGrade) return;
+
+    const result = await duplicateStream(
+      duplicateStreamData.id,
+      duplicateTargetGrade,
+      duplicateNewName.trim() || undefined
+    );
+
+    if (result.success) {
+      toast.success(`Stream duplicated to Grade ${duplicateTargetGrade}`);
+      setDuplicateOpen(false);
+      setDuplicateStreamData(null);
+      setDuplicateTargetGrade("");
+      setDuplicateNewName("");
+      loadStreams();
+    } else {
+      toast.error(result.error);
+    }
+  }
+
+  function openDuplicateDialog(stream: StreamWithSubjects) {
+    setDuplicateStreamData(stream);
+    setDuplicateTargetGrade("");
+    setDuplicateNewName(stream.name);
+    setDuplicateOpen(true);
+  }
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-4">
+        <p className="text-sm text-muted-foreground">
+          Manage streams and their subject assignments. Changes take effect immediately for students.
+        </p>
+        <div className="flex items-center gap-2">
+          <Dialog open={newStreamOpen} onOpenChange={setNewStreamOpen}>
+            <DialogTrigger render={<Button variant="outline" size="sm" className="min-h-[44px]" />}>
+              <Plus className="size-4" /> New Stream
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Create Stream</DialogTitle>
+                <DialogDescription>Add a new subject stream</DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-3 py-2">
+                <div className="grid gap-1.5">
+                  <Label htmlFor="stream-grade">Grade *</Label>
+                  <select
+                    id="stream-grade"
+                    value={newStreamGrade}
+                    onChange={(e) => setNewStreamGrade(e.target.value)}
+                    className="flex h-10 w-full rounded-none border border-input bg-background px-3 py-2 text-sm"
+                  >
+                    <option value="10">Grade 10</option>
+                    <option value="11">Grade 11</option>
+                    <option value="12">Grade 12</option>
+                  </select>
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="stream-key">Key (e.g. A, B, E)</Label>
+                  <Input
+                    id="stream-key"
+                    value={newStreamKey}
+                    onChange={(e) => setNewStreamKey(e.target.value)}
+                    maxLength={3}
+                    autoFocus
+                  />
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="stream-name">Name (e.g. Science)</Label>
+                  <Input
+                    id="stream-name"
+                    value={newStreamName}
+                    onChange={(e) => setNewStreamName(e.target.value)}
+                  />
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="stream-icon">Icon</Label>
+                  <select
+                    id="stream-icon"
+                    value={newStreamIcon}
+                    onChange={(e) => setNewStreamIcon(e.target.value)}
+                    className="flex h-10 w-full rounded-none border border-input bg-background px-3 py-2 text-sm"
+                  >
+                    <option value="Beaker">Beaker</option>
+                    <option value="Briefcase">Briefcase</option>
+                    <option value="Globe">Globe</option>
+                    <option value="Palette">Palette</option>
+                  </select>
+                </div>
+              </div>
+              <DialogFooter>
+                <Button onClick={handleCreateStream} disabled={!newStreamKey.trim() || !newStreamName.trim()}>
+                  Create
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </div>
+
+      {streamsData.length === 0 ? (
+        <div className="text-center py-12 text-muted-foreground">
+          <Layers className="size-12 mx-auto mb-3 opacity-50" />
+          <p className="text-sm font-medium mb-1">No streams configured</p>
+          <p className="text-xs">Create streams to organize subjects by grade.</p>
+        </div>
+      ) : (
+        <div className="space-y-8">
+          {["10", "11", "12"].map((grade) => {
+            const gradeStreams = streamsData.filter((s) => s.grade === grade);
+            if (gradeStreams.length === 0) return null;
+
+            return (
+              <div key={grade}>
+                <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                  <GraduationCap className="size-5 text-rose-400" />
+                  Grade {grade}
+                </h3>
+                <div className="grid gap-4">
+                  {gradeStreams.map((stream) => {
+                    const availableSubjects = SUBJECTS.filter(
+                      (s) => !stream.subjects.includes(s)
+                    );
+                    return (
+                      <Card key={stream.id}>
+                        <CardHeader className="pb-2">
+                          <div className="flex items-center justify-between">
+                            <CardTitle className="text-base">
+                              Stream {stream.key} &mdash; {stream.name}
+                              {streamStudentCounts[stream.id] !== undefined && (
+                                <span className="text-xs text-muted-foreground font-normal ml-2">
+                                  ({streamStudentCounts[stream.id]} student{streamStudentCounts[stream.id] !== 1 ? "s" : ""})
+                                </span>
+                              )}
+                            </CardTitle>
+                            <div className="flex items-center gap-1">
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                onClick={() => openDuplicateDialog(stream)}
+                                className="min-w-[44px] min-h-[44px]"
+                                title="Duplicate to another grade"
+                              >
+                                <Upload className="size-3.5" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                onClick={() => handleDeleteStream(stream.id, stream.name)}
+                                className="min-w-[44px] min-h-[44px] text-destructive hover:text-destructive"
+                              >
+                                <Trash2 className="size-3.5" />
+                              </Button>
+                            </div>
+                          </div>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="flex flex-wrap gap-1.5 mb-3">
+                            {stream.subjects.map((subject) => (
+                              <span
+                                key={subject}
+                                className="inline-flex items-center gap-1 px-2 py-1 text-xs bg-primary/10 text-primary rounded-none"
+                              >
+                                {subject}
+                                <button
+                                  onClick={() => handleRemoveSubject(stream.id, subject)}
+                                  className="hover:text-destructive"
+                                >
+                                  <X className="size-3" />
+                                </button>
+                              </span>
+                            ))}
+                            {stream.subjects.length === 0 && (
+                              <span className="text-xs text-muted-foreground italic">No subjects assigned</span>
+                            )}
+                          </div>
+                          {addSubjectStreamId === stream.id ? (
+                            <div className="flex items-center gap-2">
+                              <select
+                                value={selectedSubject}
+                                onChange={(e) => setSelectedSubject(e.target.value)}
+                                className="flex h-9 rounded-none border border-input bg-background px-2 py-1 text-sm flex-1"
+                              >
+                                <option value="">Select subject...</option>
+                                {availableSubjects.map((s) => (
+                                  <option key={s} value={s}>{s}</option>
+                                ))}
+                              </select>
+                              <Button
+                                size="sm"
+                                disabled={!selectedSubject}
+                                onClick={() => handleAddSubject(stream.id, selectedSubject)}
+                                className="min-h-[36px]"
+                              >
+                                Add
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => { setAddSubjectStreamId(null); setSelectedSubject(""); }}
+                                className="min-h-[36px]"
+                              >
+                                Cancel
+                              </Button>
+                            </div>
+                          ) : (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setAddSubjectStreamId(stream.id)}
+                              disabled={availableSubjects.length === 0}
+                              className="min-h-[36px]"
+                            >
+                              <Plus className="size-3" /> Add Subject
+                            </Button>
+                          )}
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <Dialog open={duplicateOpen} onOpenChange={setDuplicateOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Duplicate Stream</DialogTitle>
+            <DialogDescription>
+              Copy &quot;{duplicateStreamData?.name}&quot; (Stream {duplicateStreamData?.key}) to another grade
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-2">
+            <div className="grid gap-1.5">
+              <Label htmlFor="duplicate-grade">Target Grade *</Label>
+              <select
+                id="duplicate-grade"
+                value={duplicateTargetGrade}
+                onChange={(e) => setDuplicateTargetGrade(e.target.value)}
+                className="flex h-10 w-full rounded-none border border-input bg-background px-3 py-2 text-sm"
+              >
+                <option value="">Select grade...</option>
+                <option value="10" disabled={duplicateStreamData?.grade === "10"}>Grade 10</option>
+                <option value="11" disabled={duplicateStreamData?.grade === "11"}>Grade 11</option>
+                <option value="12" disabled={duplicateStreamData?.grade === "12"}>Grade 12</option>
+              </select>
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="duplicate-key">Stream Key</Label>
+              <Input
+                id="duplicate-key"
+                value={duplicateStreamData?.key || ""}
+                disabled
+                className="bg-muted"
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="duplicate-name">Stream Name (optional)</Label>
+              <Input
+                id="duplicate-name"
+                value={duplicateNewName}
+                onChange={(e) => setDuplicateNewName(e.target.value)}
+                placeholder="Leave empty to use original name"
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              All subjects will be copied to the new stream.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setDuplicateOpen(false);
+                setDuplicateStreamData(null);
+                setDuplicateTargetGrade("");
+                setDuplicateNewName("");
+              }}
+              className="min-h-[44px]"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleDuplicateStream}
+              disabled={!duplicateTargetGrade}
+              className="min-h-[44px]"
+            >
+              Duplicate
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

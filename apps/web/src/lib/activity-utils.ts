@@ -18,6 +18,10 @@ export type EventType =
   | "student_created"
   | "student_updated"
   | "student_deleted"
+  | "teacher_folder_created"
+  | "teacher_folder_deleted"
+  | "teacher_file_uploaded"
+  | "teacher_file_deleted"
   | "system";
 
 export type UserRole = "student" | "teacher" | "system";
@@ -126,6 +130,10 @@ export function getEventTypeLabel(eventType: EventType): string {
     student_created: "Student Created",
     student_updated: "Student Updated",
     student_deleted: "Student Deleted",
+    teacher_folder_created: "Teacher Folder Created",
+    teacher_folder_deleted: "Teacher Folder Deleted",
+    teacher_file_uploaded: "Teacher File Uploaded",
+    teacher_file_deleted: "Teacher File Deleted",
     system: "System",
   };
   return labels[eventType] || eventType;
