@@ -18,7 +18,7 @@ export async function loginTeacher(passcode: string) {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      maxAge: 60 * 60 * 8,
+      maxAge: 60 * 60 * 5,
       path: "/",
     });
 
@@ -62,7 +62,7 @@ export async function loginStudent(identifier: string) {
 
   const s = student[0];
   const token = randomUUID();
-  const expiresAt = new Date(Date.now() + 8 * 60 * 60 * 1000);
+  const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000);
 
   await db.insert(studentSessions).values({
     id: randomUUID(),
@@ -77,7 +77,7 @@ export async function loginStudent(identifier: string) {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
-    maxAge: 60 * 60 * 8,
+    maxAge: 60 * 60 * 2,
     path: "/",
   });
 
