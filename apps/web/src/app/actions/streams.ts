@@ -6,6 +6,7 @@ import { eq, and, count } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { checkTeacherAuth } from "@/app/actions/auth";
 import { logActivity } from "./activity";
+import { STREAM_MAPPINGS, DEFAULT_SUBJECTS, STREAM_KEYS, STREAM_DEFAULT_SUBJECTS } from "@/lib/stream-mappings";
 
 export type StreamWithSubjects = {
   id: string;
@@ -164,6 +165,98 @@ export async function duplicateStream(streamId: string, targetGrade: string, new
   return { success: true, id: newStreamId };
 }
 
+export async function createMultipleStreams(grade: string, streamKeys: string[]) {
+  if (!(await checkTeacherAuth())) return { success: false as const, error: "Unauthorized" };
+
+  const validKeys = streamKeys.filter((k) => STREAM_KEYS.includes(k as typeof STREAM_KEYS[number]));
+  if (validKeys.length === 0) {
+    return { success: false as const, error: "No valid stream keys selected" };
+  }
+
+  const existingStreams = await db.select().from(streams).where(eq(streams.grade, grade));
+  const existingKeys = new Set(existingStreams.map((s) => s.key));
+
+  const keysToCreate = validKeys.filter((k) => !existingKeys.has(k));
+  if (keysToCreate.length === 0) {
+    return { success: false as const, error: `All selected streams already exist in Grade ${grade}`, alreadyExist: validKeys };
+  }
+
+  const created: string[] = [];
+  for (const key of keysToCreate) {
+    const mapping = STREAM_MAPPINGS[key];
+    if (!mapping) continue;
+
+    const id = randomUUID();
+    await db.insert(streams).values({
+      id,
+      key,
+      name: mapping.name,
+      icon: mapping.icon,
+      grade,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    for (const subjectName of DEFAULT_SUBJECTS) {
+      await db.insert(streamSubjects).values({
+        id: randomUUID(),
+        streamId: id,
+        subjectName,
+        createdAt: new Date(),
+      });
+    }
+
+    const extraSubjects = STREAM_DEFAULT_SUBJECTS[key] ?? [];
+    for (const subjectName of extraSubjects) {
+      await db.insert(streamSubjects).values({
+        id: randomUUID(),
+        streamId: id,
+        subjectName,
+        createdAt: new Date(),
+      });
+    }
+
+    await logActivity(
+      "stream_created",
+      "teacher",
+      "Teacher",
+      { streamId: id, streamKey: key, streamName: mapping.name, grade },
+    );
+
+    created.push(key);
+  }
+
+  const skipped = validKeys.filter((k) => existingKeys.has(k));
+
+  return {
+    success: true as const,
+    created,
+    skipped,
+    grade,
+  };
+}
+
+export async function updateStreamDetails(streamId: string, name: string, icon: string) {
+  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
+
+  const stream = await db.select().from(streams).where(eq(streams.id, streamId)).get();
+  if (!stream) return { success: false, error: "Stream not found" };
+
+  await db
+    .update(streams)
+    .set({ name, icon, updatedAt: new Date() })
+    .where(eq(streams.id, streamId));
+
+  await logActivity(
+    "stream_updated",
+    "teacher",
+    "Teacher",
+    { streamId, streamKey: stream.key, oldName: stream.name, newName: name, newIcon: icon },
+  );
+
+  return { success: true };
+}
+
 export async function addSubjectToStream(streamId: string, subjectName: string) {
   if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
   const existing = await db
@@ -182,6 +275,35 @@ export async function addSubjectToStream(streamId: string, subjectName: string) 
     createdAt: new Date(),
   });
   return { success: true };
+}
+
+export async function bulkAddSubjectsToStream(streamId: string, subjectNames: string[]) {
+  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
+
+  const existing = await db
+    .select()
+    .from(streamSubjects)
+    .where(eq(streamSubjects.streamId, streamId));
+
+  const existingNames = new Set(existing.map((s) => s.subjectName));
+  let addedCount = 0;
+  const skippedSubjects: string[] = [];
+
+  for (const subjectName of subjectNames) {
+    if (existingNames.has(subjectName)) {
+      skippedSubjects.push(subjectName);
+      continue;
+    }
+    await db.insert(streamSubjects).values({
+      id: randomUUID(),
+      streamId,
+      subjectName,
+      createdAt: new Date(),
+    });
+    addedCount++;
+  }
+
+  return { success: true, addedCount, skippedSubjects };
 }
 
 export async function removeSubjectFromStream(streamId: string, subjectName: string) {

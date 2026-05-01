@@ -14,6 +14,7 @@ export type EventType =
   | "stream_created"
   | "stream_deleted"
   | "stream_duplicated"
+  | "stream_updated"
   | "subjects_copied"
   | "student_import"
   | "student_created"
@@ -78,6 +79,9 @@ export interface ActivityMetadata {
   targetStreamKey?: string | null;
   targetStreamName?: string | null;
   subjectCount?: number | null;
+  oldName?: string | null;
+  newName?: string | null;
+  newIcon?: string | null;
   deletedCount?: number | null;
   studentIds?: string[] | null;
 }
@@ -138,6 +142,7 @@ export function getEventTypeLabel(eventType: EventType): string {
     stream_created: "Stream Created",
     stream_deleted: "Stream Deleted",
     stream_duplicated: "Stream Duplicated",
+    stream_updated: "Stream Updated",
     subjects_copied: "Subjects Copied",
     student_import: "Student Import",
     student_created: "Student Created",
