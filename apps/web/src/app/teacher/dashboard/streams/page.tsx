@@ -25,6 +25,9 @@ import {
   Palette,
   Upload,
   Layers,
+  ChevronDown,
+  ChevronRight,
+  Copy,
 } from "lucide-react";
 import { toast } from "sonner";
 import { SUBJECTS } from "@/app/actions/subjects";
@@ -35,6 +38,7 @@ import {
   addSubjectToStream,
   removeSubjectFromStream,
   duplicateStream,
+  bulkCopySubjectsToStreams,
   type StreamWithSubjects,
 } from "@/app/actions/streams";
 import { getStudentCountForStream } from "@/app/actions/students";
@@ -42,6 +46,7 @@ import { getStudentCountForStream } from "@/app/actions/students";
 export default function StreamsPage() {
   const [streamsData, setStreamsData] = useState<StreamWithSubjects[]>([]);
   const [streamStudentCounts, setStreamStudentCounts] = useState<Record<string, number>>({});
+  const [expandedGrades, setExpandedGrades] = useState<Set<string>>(new Set());
 
   const [newStreamOpen, setNewStreamOpen] = useState(false);
   const [newStreamKey, setNewStreamKey] = useState("");
@@ -54,6 +59,9 @@ export default function StreamsPage() {
   const [duplicateStreamData, setDuplicateStreamData] = useState<StreamWithSubjects | null>(null);
   const [duplicateTargetGrade, setDuplicateTargetGrade] = useState("");
   const [duplicateNewName, setDuplicateNewName] = useState("");
+  const [copySubjectsOpen, setCopySubjectsOpen] = useState(false);
+  const [sourceStreamId, setSourceStreamId] = useState("");
+  const [selectedTargetStreamIds, setSelectedTargetStreamIds] = useState<Set<string>>(new Set());
 
   const loadStreams = useCallback(async () => {
     try {
@@ -72,6 +80,18 @@ export default function StreamsPage() {
   useEffect(() => {
     loadStreams();
   }, [loadStreams]);
+
+  function toggleGrade(grade: string) {
+    setExpandedGrades((prev) => {
+      const next = new Set(prev);
+      if (next.has(grade)) {
+        next.delete(grade);
+      } else {
+        next.add(grade);
+      }
+      return next;
+    });
+  }
 
   async function handleCreateStream() {
     if (!newStreamKey.trim() || !newStreamName.trim() || !newStreamGrade) return;
@@ -150,6 +170,22 @@ export default function StreamsPage() {
     setDuplicateOpen(true);
   }
 
+  async function handleBulkCopySubjects() {
+    if (!sourceStreamId || selectedTargetStreamIds.size === 0) return;
+
+    const result = await bulkCopySubjectsToStreams(sourceStreamId, Array.from(selectedTargetStreamIds));
+
+    if (result.success) {
+      toast.success(`Copied subjects to ${result.copiedCount} stream${result.copiedCount !== 1 ? "s" : ""}`);
+      setCopySubjectsOpen(false);
+      setSourceStreamId("");
+      setSelectedTargetStreamIds(new Set());
+      loadStreams();
+    } else {
+      toast.error(result.error || "Failed to copy subjects");
+    }
+  }
+
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
@@ -157,6 +193,15 @@ export default function StreamsPage() {
           Manage streams and their subject assignments. Changes take effect immediately for students.
         </p>
         <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCopySubjectsOpen(true)}
+            disabled={streamsData.length < 2}
+            className="min-h-[44px]"
+          >
+            <Copy className="size-4" /> Copy Subjects
+          </Button>
           <Dialog open={newStreamOpen} onOpenChange={setNewStreamOpen}>
             <DialogTrigger render={<Button variant="outline" size="sm" className="min-h-[44px]" />}>
               <Plus className="size-4" /> New Stream
@@ -237,12 +282,26 @@ export default function StreamsPage() {
 
             return (
               <div key={grade}>
-                <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                <button
+                  onClick={() => toggleGrade(grade)}
+                  className="flex items-center gap-2 mb-4 text-left hover:opacity-70 transition-opacity"
+                >
+                  {expandedGrades.has(grade) ? (
+                    <ChevronDown className="size-4 text-muted-foreground" />
+                  ) : (
+                    <ChevronRight className="size-4 text-muted-foreground" />
+                  )}
                   <GraduationCap className="size-5 text-rose-400" />
-                  Grade {grade}
-                </h3>
-                <div className="grid gap-4">
-                  {gradeStreams.map((stream) => {
+                  <h3 className="text-lg font-semibold">
+                    Grade {grade}
+                    <span className="text-sm text-muted-foreground font-normal ml-2">
+                      ({gradeStreams.length} stream{gradeStreams.length !== 1 ? "s" : ""})
+                    </span>
+                  </h3>
+                </button>
+                {expandedGrades.has(grade) && (
+                  <div className="grid gap-4">
+                    {gradeStreams.map((stream) => {
                     const availableSubjects = SUBJECTS.filter(
                       (s) => !stream.subjects.includes(s)
                     );
@@ -342,13 +401,130 @@ export default function StreamsPage() {
                         </CardContent>
                       </Card>
                     );
-                  })}
-                </div>
+                    })}
+                  </div>
+                )}
               </div>
             );
           })}
         </div>
       )}
+
+      <Dialog open={copySubjectsOpen} onOpenChange={setCopySubjectsOpen}>
+        <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Copy Subjects to Streams</DialogTitle>
+            <DialogDescription>
+              Select a source stream and target streams to copy subjects to
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-2">
+            <div className="grid gap-1.5">
+              <Label htmlFor="source-stream">Source Stream</Label>
+              <select
+                id="source-stream"
+                value={sourceStreamId}
+                onChange={(e) => {
+                  setSourceStreamId(e.target.value);
+                  setSelectedTargetStreamIds(new Set());
+                }}
+                className="flex h-10 w-full rounded-none border border-input bg-background px-3 py-2 text-sm"
+              >
+                <option value="">Select source stream...</option>
+                {streamsData.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    Grade {s.grade} &mdash; Stream {s.key} &mdash; {s.name} ({s.subjects.length} subject{s.subjects.length !== 1 ? "s" : ""})
+                  </option>
+                ))}
+              </select>
+            </div>
+            {sourceStreamId && (
+              <div className="grid gap-1.5">
+                <div className="flex items-center justify-between">
+                  <Label>Target Streams</Label>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      const targets = streamsData
+                        .filter((s) => s.id !== sourceStreamId)
+                        .map((s) => s.id);
+                      setSelectedTargetStreamIds(new Set(targets));
+                    }}
+                    className="text-xs min-h-[32px]"
+                  >
+                    Select All
+                  </Button>
+                </div>
+                <div className="space-y-1 max-h-52 overflow-y-auto border rounded-none p-2">
+                  {streamsData
+                    .filter((s) => s.id !== sourceStreamId)
+                    .map((s) => (
+                      <label
+                        key={s.id}
+                        className="flex items-center gap-2 p-2 hover:bg-accent rounded cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selectedTargetStreamIds.has(s.id)}
+                          onChange={(e) => {
+                            setSelectedTargetStreamIds((prev) => {
+                              const next = new Set(prev);
+                              if (e.target.checked) {
+                                next.add(s.id);
+                              } else {
+                                next.delete(s.id);
+                              }
+                              return next;
+                            });
+                          }}
+                          className="h-4 w-4"
+                        />
+                        <span className="text-sm">
+                          Grade {s.grade} &mdash; Stream {s.key} &mdash; {s.name}
+                          <span className="text-xs text-muted-foreground ml-1">
+                            ({s.subjects.length} subject{s.subjects.length !== 1 ? "s" : ""})
+                          </span>
+                        </span>
+                      </label>
+                    ))}
+                  {streamsData.filter((s) => s.id !== sourceStreamId).length === 0 && (
+                    <p className="text-xs text-muted-foreground text-center py-2">No other streams available</p>
+                  )}
+                </div>
+              </div>
+            )}
+            {sourceStreamId && selectedTargetStreamIds.size > 0 && (
+              <p className="text-sm text-muted-foreground">
+                Will copy{" "}
+                <strong>{streamsData.find((s) => s.id === sourceStreamId)?.subjects.length || 0} subject{streamsData.find((s) => s.id === sourceStreamId)?.subjects.length !== 1 ? "s" : ""}</strong>{" "}
+                to{" "}
+                <strong>{selectedTargetStreamIds.size} stream{selectedTargetStreamIds.size !== 1 ? "s" : ""}</strong>
+              </p>
+            )}
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setCopySubjectsOpen(false);
+                setSourceStreamId("");
+                setSelectedTargetStreamIds(new Set());
+              }}
+              className="min-h-[44px]"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleBulkCopySubjects}
+              disabled={!sourceStreamId || selectedTargetStreamIds.size === 0}
+              className="min-h-[44px]"
+            >
+              Copy Subjects
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={duplicateOpen} onOpenChange={setDuplicateOpen}>
         <DialogContent>

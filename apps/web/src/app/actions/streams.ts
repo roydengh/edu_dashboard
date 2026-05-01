@@ -191,3 +191,67 @@ export async function removeSubjectFromStream(streamId: string, subjectName: str
     .where(and(eq(streamSubjects.streamId, streamId), eq(streamSubjects.subjectName, subjectName)));
   return { success: true };
 }
+
+export async function bulkCopySubjectsToStreams(sourceStreamId: string, targetStreamIds: string[]) {
+  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
+
+  const sourceStream = await db.select().from(streams).where(eq(streams.id, sourceStreamId)).get();
+  if (!sourceStream) return { success: false, error: "Source stream not found" };
+
+  const sourceSubjects = await db
+    .select()
+    .from(streamSubjects)
+    .where(eq(streamSubjects.streamId, sourceStreamId));
+
+  if (sourceSubjects.length === 0) {
+    return { success: false, error: "Source stream has no subjects to copy" };
+  }
+
+  let copiedCount = 0;
+
+  for (const targetId of targetStreamIds) {
+    const targetStream = await db.select().from(streams).where(eq(streams.id, targetId)).get();
+    if (!targetStream) continue;
+
+    let addedCount = 0;
+    for (const subject of sourceSubjects) {
+      const existing = await db
+        .select()
+        .from(streamSubjects)
+        .where(
+          and(eq(streamSubjects.streamId, targetId), eq(streamSubjects.subjectName, subject.subjectName))
+        )
+        .limit(1);
+
+      if (existing.length === 0) {
+        await db.insert(streamSubjects).values({
+          id: randomUUID(),
+          streamId: targetId,
+          subjectName: subject.subjectName,
+          createdAt: new Date(),
+        });
+        addedCount++;
+      }
+    }
+
+    if (addedCount > 0) {
+      copiedCount++;
+      await logActivity(
+        "subjects_copied",
+        "teacher",
+        "Teacher",
+        {
+          sourceStreamId,
+          sourceStreamKey: sourceStream.key,
+          sourceStreamName: sourceStream.name,
+          targetStreamId: targetId,
+          targetStreamKey: targetStream.key,
+          targetStreamName: targetStream.name,
+          subjectCount: addedCount,
+        }
+      );
+    }
+  }
+
+  return { success: true, copiedCount };
+}

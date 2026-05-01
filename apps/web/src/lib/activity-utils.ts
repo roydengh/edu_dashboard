@@ -14,10 +14,14 @@ export type EventType =
   | "stream_created"
   | "stream_deleted"
   | "stream_duplicated"
+  | "subjects_copied"
   | "student_import"
   | "student_created"
   | "student_updated"
   | "student_deleted"
+  | "students_bulk_deleted"
+  | "students_deleted_by_grade"
+  | "students_deleted_by_stream"
   | "teacher_folder_created"
   | "teacher_folder_deleted"
   | "teacher_file_uploaded"
@@ -53,6 +57,8 @@ export interface ActivityMetadata {
   targetGrade?: string | null;
   grade?: string | null;
   sourceStreamId?: string | null;
+  sourceStreamKey?: string | null;
+  sourceStreamName?: string | null;
   newStreamId?: string | null;
   fromGrade?: string | null;
   toGrade?: string | null;
@@ -68,6 +74,12 @@ export interface ActivityMetadata {
   oldStream?: string | null;
   newGrade?: string | null;
   newStream?: string | null;
+  targetStreamId?: string | null;
+  targetStreamKey?: string | null;
+  targetStreamName?: string | null;
+  subjectCount?: number | null;
+  deletedCount?: number | null;
+  studentIds?: string[] | null;
 }
 
 export function parseMetadata(metadata: string): ActivityMetadata {
@@ -126,10 +138,14 @@ export function getEventTypeLabel(eventType: EventType): string {
     stream_created: "Stream Created",
     stream_deleted: "Stream Deleted",
     stream_duplicated: "Stream Duplicated",
+    subjects_copied: "Subjects Copied",
     student_import: "Student Import",
     student_created: "Student Created",
     student_updated: "Student Updated",
     student_deleted: "Student Deleted",
+    students_bulk_deleted: "Students Bulk Deleted",
+    students_deleted_by_grade: "Students Deleted by Grade",
+    students_deleted_by_stream: "Students Deleted by Stream",
     teacher_folder_created: "Teacher Folder Created",
     teacher_folder_deleted: "Teacher Folder Deleted",
     teacher_file_uploaded: "Teacher File Uploaded",

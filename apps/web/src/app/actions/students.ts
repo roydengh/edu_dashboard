@@ -238,3 +238,70 @@ export async function getStudentCountForStream(grade: string, streamKey: string)
     .where(and(eq(students.grade, grade), eq(students.stream, streamKey)));
   return result.length;
 }
+
+export async function bulkDeleteStudents(studentIds: string[]) {
+  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
+
+  if (studentIds.length === 0) {
+    return { success: false, error: "No students selected" };
+  }
+
+  for (const id of studentIds) {
+    await db.delete(students).where(eq(students.id, id));
+  }
+
+  await logActivity("students_bulk_deleted", "teacher", "Teacher", {
+    deletedCount: studentIds.length,
+    studentIds,
+  });
+
+  return { success: true, deletedCount: studentIds.length };
+}
+
+export async function deleteStudentsByGrade(grade: string) {
+  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
+
+  const validGrades = ["10", "11", "12"];
+  if (!validGrades.includes(grade)) {
+    return { success: false, error: "Invalid grade" };
+  }
+
+  const studentsToDelete = await db.select().from(students).where(eq(students.grade, grade));
+
+  for (const student of studentsToDelete) {
+    await db.delete(students).where(eq(students.id, student.id));
+  }
+
+  await logActivity("students_deleted_by_grade", "teacher", "Teacher", {
+    deletedCount: studentsToDelete.length,
+    grade,
+  }, grade);
+
+  return { success: true, deletedCount: studentsToDelete.length };
+}
+
+export async function deleteStudentsByStream(grade: string, stream: string) {
+  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
+
+  const validGrades = ["10", "11", "12"];
+  if (!validGrades.includes(grade)) {
+    return { success: false, error: "Invalid grade" };
+  }
+
+  const studentsToDelete = await db
+    .select()
+    .from(students)
+    .where(and(eq(students.grade, grade), eq(students.stream, stream)));
+
+  for (const student of studentsToDelete) {
+    await db.delete(students).where(eq(students.id, student.id));
+  }
+
+  await logActivity("students_deleted_by_stream", "teacher", "Teacher", {
+    deletedCount: studentsToDelete.length,
+    grade,
+    streamKey: stream,
+  }, grade, stream);
+
+  return { success: true, deletedCount: studentsToDelete.length };
+}
