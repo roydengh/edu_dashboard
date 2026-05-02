@@ -31,6 +31,12 @@ import {
   Briefcase,
   Globe,
   Palette,
+  BookOpen,
+  Calculator,
+  Atom,
+  Music,
+  Award,
+  FileText,
   RotateCcw,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -72,6 +78,12 @@ export default function StudentFilesPage() {
     Briefcase,
     Globe,
     Palette,
+    BookOpen,
+    Calculator,
+    Atom,
+    Music,
+    Award,
+    FileText,
   };
 
   const ICON_COLOR_MAP: Record<string, string> = {
@@ -79,6 +91,12 @@ export default function StudentFilesPage() {
     Briefcase: "text-amber-400",
     Globe: "text-sky-400",
     Palette: "text-violet-400",
+    BookOpen: "text-rose-400",
+    Calculator: "text-indigo-400",
+    Atom: "text-cyan-400",
+    Music: "text-pink-400",
+    Award: "text-yellow-400",
+    FileText: "text-orange-400",
   };
 
   const [newFolderName, setNewFolderName] = useState("");
