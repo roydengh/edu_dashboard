@@ -489,9 +489,7 @@ export default function StudentFilesPage() {
                   </DialogFooter>
                 </DialogContent>
               </Dialog>
-              <Button variant="ghost" size="sm" onClick={handleClearAll} className="min-h-[44px] text-destructive hover:text-destructive">
-                <Trash2 className="size-4" /> Clear All
-              </Button>
+
             </div>
           </div>
 
