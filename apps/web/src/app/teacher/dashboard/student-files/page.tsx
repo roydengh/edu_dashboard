@@ -301,72 +301,109 @@ export default function StudentFilesPage() {
 
   return (
     <div>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-        <div className="p-3 border rounded-none text-center">
-          <p className="text-2xl font-bold">{totalStudents}</p>
-          <p className="text-xs text-muted-foreground">Total Students</p>
-        </div>
-        <div className="p-3 border rounded-none text-center">
-          <p className="text-2xl font-bold">{totalStreams}</p>
-          <p className="text-xs text-muted-foreground">Total Streams</p>
-        </div>
-        {gradeStats.map((g) => (
-          <div key={g.grade} className="p-3 border rounded-none text-center">
-            <p className="text-2xl font-bold">{g.studentCount}</p>
-            <p className="text-xs text-muted-foreground">Grade {g.grade}</p>
-          </div>
-        ))}
-      </div>
-
       {!selectedGrade ? (
-        <div className="flex flex-col items-center justify-center min-h-[80vh] px-4">
-          <div className="text-center mb-10">
-            <h2 className="text-3xl font-bold tracking-tight mb-2">Select Grade</h2>
-            <p className="text-muted-foreground">Choose a grade to manage student files</p>
+        <>
+          <div className="flex items-center gap-4 flex-wrap mb-6">
+            <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 border rounded-none">
+              <Users className="size-4 text-muted-foreground" />
+              <span className="text-sm"><span className="font-semibold">{totalStudents}</span> students</span>
+            </div>
+            <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 border rounded-none">
+              <GraduationCap className="size-4 text-muted-foreground" />
+              <span className="text-sm"><span className="font-semibold">{totalStreams}</span> streams across 3 grades</span>
+            </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 w-full max-w-2xl">
-            {["10", "11", "12"].map((g) => (
-              <button key={g} onClick={() => selectGrade(g)} className="group">
-                <Card className="h-full transition-colors hover:bg-accent/50 cursor-pointer min-h-[180px]">
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {gradeStats.map((g) => (
+              <button key={g.grade} onClick={() => selectGrade(g.grade)} className="group text-left">
+                <Card className="h-full transition-colors hover:bg-accent/50 cursor-pointer">
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2 text-lg">
-                      <GraduationCap className="size-5 text-rose-400" />
-                      Grade {g}
-                    </CardTitle>
-                    <CardDescription>Grade {g} subjects</CardDescription>
+                    <div className="flex items-center justify-between mb-1">
+                      <CardTitle className="flex items-center gap-2 text-lg">
+                        <GraduationCap className="size-5 text-rose-400" />
+                        Grade {g.grade}
+                      </CardTitle>
+                      <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-none">
+                        {g.streamCount} stream{g.streamCount !== 1 ? "s" : ""}
+                      </span>
+                    </div>
+                    <CardDescription className="flex items-center gap-1.5">
+                      <Users className="size-3" />
+                      {g.studentCount} student{g.studentCount !== 1 ? "s" : ""} enrolled
+                    </CardDescription>
+                    {g.streams.length > 0 && (
+                      <div className="mt-3 space-y-1.5">
+                        {g.streams.map((stream) => {
+                          const Icon = ICON_MAP[stream.icon] ?? Beaker;
+                          const iconColor = ICON_COLOR_MAP[stream.icon] ?? "text-emerald-400";
+                          return (
+                            <div key={stream.id} className="flex items-center gap-2 text-xs text-muted-foreground">
+                              <Icon className={`size-3 ${iconColor}`} />
+                              <span className="truncate">Stream {stream.key} — {stream.name}</span>
+                              <span className="ml-auto shrink-0">{stream.studentCount} students</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </CardHeader>
                 </Card>
               </button>
             ))}
           </div>
-        </div>
+        </>
       ) : !selectedStream ? (
-        <div className="flex flex-col items-center justify-center min-h-[80vh] px-4">
-          <div className="text-center mb-10">
-            <h2 className="text-3xl font-bold tracking-tight mb-2">Select Stream</h2>
-            <p className="text-muted-foreground">
-              Grade {selectedGrade} &mdash; choose a stream
-            </p>
+        <>
+          <div className="flex items-center gap-3 mb-6">
+            <button
+              onClick={changeGrade}
+              className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1"
+            >
+              <ArrowLeft className="size-3.5" /> Grades
+            </button>
+            <span className="text-sm text-muted-foreground">/</span>
+            <span className="text-sm font-medium">Grade {selectedGrade}</span>
+            {(() => {
+              const gs = gradeStats.find((g) => g.grade === selectedGrade);
+              if (!gs) return null;
+              return (
+                <span className="text-xs text-muted-foreground ml-1">
+                  ({gs.studentCount} students, {gs.streamCount} streams)
+                </span>
+              );
+            })()}
           </div>
+
           {streamsData.filter((s) => s.grade === selectedGrade).length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
               <GraduationCap className="size-12 mx-auto mb-3 opacity-50" />
               <p className="text-sm">No streams configured for Grade {selectedGrade} yet. Go to "Manage Streams" to set them up.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full max-w-3xl">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {streamsData.filter((s) => s.grade === selectedGrade).map((s) => {
                 const Icon = ICON_MAP[s.icon] ?? Beaker;
                 const iconColor = ICON_COLOR_MAP[s.icon] ?? "text-emerald-400";
+                const streamStat = gradeStats
+                  .find((g) => g.grade === selectedGrade)
+                  ?.streams.find((st) => st.key === s.key);
                 return (
-                  <button key={s.key} onClick={() => selectStream(s.key)} className="group">
+                  <button key={s.key} onClick={() => selectStream(s.key)} className="group text-left">
                     <Card className="h-full transition-colors hover:bg-accent/50 cursor-pointer">
                       <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-lg">
-                          <Icon className={`size-5 ${iconColor}`} />
-                          Stream {s.key} &mdash; {s.name}
-                        </CardTitle>
-                        <CardDescription className="mt-2">
+                        <div className="flex items-center justify-between mb-1">
+                          <CardTitle className="flex items-center gap-2 text-lg">
+                            <Icon className={`size-5 ${iconColor}`} />
+                            Stream {s.key} — {s.name}
+                          </CardTitle>
+                          {streamStat && (
+                            <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-none">
+                              {streamStat.studentCount} students
+                            </span>
+                          )}
+                        </div>
+                        <CardDescription className="mt-1">
                           <span className="text-xs leading-relaxed">
                             {s.subjects.join(" · ")}
                           </span>
@@ -378,13 +415,7 @@ export default function StudentFilesPage() {
               })}
             </div>
           )}
-          <button
-            onClick={changeGrade}
-            className="mt-6 text-sm text-muted-foreground hover:text-foreground flex items-center gap-1"
-          >
-            <RotateCcw className="size-3.5" /> Change Grade
-          </button>
-        </div>
+        </>
       ) : (
         <>
           <div className="flex items-center justify-between mb-4">
