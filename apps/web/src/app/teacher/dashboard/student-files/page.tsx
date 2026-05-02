@@ -54,6 +54,8 @@ import { seedSubjectFolders, clearAllFolders } from "@/app/actions/seed";
 import { SUBJECTS } from "@/app/actions/subjects";
 import {
   getStreams,
+  addSubjectToStream,
+  removeSubjectFromStream,
   type StreamWithSubjects,
 } from "@/app/actions/streams";
 import { getGradeStatistics, type GradeStatistics } from "@/app/actions/grades";
@@ -110,8 +112,8 @@ export default function StudentFilesPage() {
   const [streamsData, setStreamsData] = useState<StreamWithSubjects[]>([]);
   const [gradeStats, setGradeStats] = useState<GradeStatistics[]>([]);
 
-  const streamSubjects = selectedStream
-    ? streamsData.find((s) => s.key === selectedStream)?.subjects ?? []
+  const streamSubjects = selectedStream && selectedGrade
+    ? streamsData.find((s) => s.key === selectedStream && s.grade === selectedGrade)?.subjects ?? []
     : [];
   const filteredFolders = folders.filter(
     (f) => f.parentId !== null || streamSubjects.includes(f.name)
@@ -213,7 +215,25 @@ export default function StudentFilesPage() {
 
   async function handleRename() {
     if (!renameTarget || !renameValue.trim()) return;
-    await renameFolder(renameTarget.id, renameValue.trim());
+    const oldName = renameTarget.name;
+    const newName = renameValue.trim();
+    await renameFolder(renameTarget.id, newName);
+
+    if (currentFolderId === null && streamSubjects.includes(oldName)) {
+      const stream = streamsData.find((s) => s.key === selectedStream && s.grade === selectedGrade);
+      if (stream) {
+        await removeSubjectFromStream(stream.id, oldName);
+        await addSubjectToStream(stream.id, newName);
+        setStreamsData((prev) =>
+          prev.map((s) =>
+            s.key === selectedStream
+              ? { ...s, subjects: s.subjects.map((sub) => (sub === oldName ? newName : sub)) }
+              : s
+          )
+        );
+      }
+    }
+
     setRenameOpen(false);
     setRenameTarget(null);
     setRenameValue("");
@@ -421,7 +441,7 @@ export default function StudentFilesPage() {
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
               <span className="text-sm bg-primary/10 text-primary px-2 py-0.5 rounded-none font-medium">
-                Grade {selectedGrade} · Stream {selectedStream} ({streamsData.find((s) => s.key === selectedStream)?.name ?? ""})
+                Grade {selectedGrade} · Stream {selectedStream} ({streamsData.find((s) => s.key === selectedStream && s.grade === selectedGrade)?.name ?? ""})
               </span>
               <button
                 onClick={changeStream}
