@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardHeader, CardTitle, CardDescription } from "@my-better-t-app/ui/components/card";
 import {
-  GraduationCap,
   FileIcon,
   Layers,
   Bell,
@@ -50,14 +49,6 @@ export default function DashboardLanding() {
 
   const cards: CardData[] = [
     {
-      title: "Grades",
-      description: "View and manage all grades and streams",
-      icon: GraduationCap,
-      iconColor: "text-rose-400",
-      href: "/teacher/dashboard/grades",
-      stat: `${stats.totalStudents} students`,
-    },
-    {
       title: "My Files",
       description: "Personal storage for notes, memos, and materials",
       icon: FileIcon,
@@ -67,10 +58,11 @@ export default function DashboardLanding() {
     },
     {
       title: "Student Files",
-      description: "Manage student file submissions by grade and stream",
+      description: "Manage student files by grade and stream, view statistics",
       icon: FolderIcon,
       iconColor: "text-amber-400",
       href: "/teacher/dashboard/student-files",
+      stat: `${stats.totalStudents} students`,
     },
     {
       title: "Manage Streams",

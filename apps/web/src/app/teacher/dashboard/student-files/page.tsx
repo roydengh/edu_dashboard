@@ -56,6 +56,7 @@ import {
   getStreams,
   type StreamWithSubjects,
 } from "@/app/actions/streams";
+import { getGradeStatistics, type GradeStatistics } from "@/app/actions/grades";
 
 type Folder = { id: string; name: string; parentId: string | null; grade: string; createdAt: Date; updatedAt: Date };
 type FileWithCount = { id: string; name: string; originalName: string; mimeType: string; size: number; folderId: string | null; uploadedBy: string | null; createdAt: Date; submissionCount: number };
@@ -107,6 +108,7 @@ export default function StudentFilesPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [streamsData, setStreamsData] = useState<StreamWithSubjects[]>([]);
+  const [gradeStats, setGradeStats] = useState<GradeStatistics[]>([]);
 
   const streamSubjects = selectedStream
     ? streamsData.find((s) => s.key === selectedStream)?.subjects ?? []
@@ -114,6 +116,9 @@ export default function StudentFilesPage() {
   const filteredFolders = folders.filter(
     (f) => f.parentId !== null || streamSubjects.includes(f.name)
   );
+
+  const totalStudents = gradeStats.reduce((sum, g) => sum + g.studentCount, 0);
+  const totalStreams = gradeStats.reduce((sum, g) => sum + g.streamCount, 0);
 
   const loadContent = useCallback(async (folderId: string | null) => {
     setLoading(true);
@@ -142,6 +147,10 @@ export default function StudentFilesPage() {
   useEffect(() => {
     loadStreams();
   }, [loadStreams]);
+
+  useEffect(() => {
+    getGradeStatistics().then(setGradeStats);
+  }, []);
 
   useEffect(() => {
     if (selectedGrade && selectedStream) {
@@ -292,6 +301,23 @@ export default function StudentFilesPage() {
 
   return (
     <div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+        <div className="p-3 border rounded-none text-center">
+          <p className="text-2xl font-bold">{totalStudents}</p>
+          <p className="text-xs text-muted-foreground">Total Students</p>
+        </div>
+        <div className="p-3 border rounded-none text-center">
+          <p className="text-2xl font-bold">{totalStreams}</p>
+          <p className="text-xs text-muted-foreground">Total Streams</p>
+        </div>
+        {gradeStats.map((g) => (
+          <div key={g.grade} className="p-3 border rounded-none text-center">
+            <p className="text-2xl font-bold">{g.studentCount}</p>
+            <p className="text-xs text-muted-foreground">Grade {g.grade}</p>
+          </div>
+        ))}
+      </div>
+
       {!selectedGrade ? (
         <div className="flex flex-col items-center justify-center min-h-[80vh] px-4">
           <div className="text-center mb-10">
