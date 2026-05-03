@@ -25,7 +25,6 @@ import {
   Upload,
   Download,
   Users,
-  Database,
   GraduationCap,
   Beaker,
   Briefcase,
@@ -50,8 +49,7 @@ import {
   getFilesWithSubmissionCount,
   deleteFile,
 } from "@/app/actions/files";
-import { seedSubjectFolders, clearAllFolders } from "@/app/actions/seed";
-import { SUBJECTS } from "@/app/actions/subjects";
+import { clearAllFolders } from "@/app/actions/seed";
 import {
   getStreams,
   addSubjectToStream,
@@ -274,17 +272,6 @@ export default function StudentFilesPage() {
       toast.error("Upload failed");
     }
     e.target.value = "";
-  }
-
-  async function handleSeed() {
-    if (!confirm("This will create 26 subject folders with Homeworks, Assignments, and Projects subfolders each. Continue?")) return;
-    const result = await seedSubjectFolders();
-    if (result.success) {
-      toast.success(`Created ${result.total} folders (${result.subjects} subjects x 3 subfolders)`);
-      loadContent(currentFolderId);
-    } else {
-      toast.error(result.error);
-    }
   }
 
   async function handleClearAll() {
@@ -596,12 +583,7 @@ export default function StudentFilesPage() {
               <div className="text-center py-12 text-muted-foreground">
                 <FolderIcon className="size-12 mx-auto mb-3 opacity-50" />
                 <p className="text-sm font-medium mb-1">No folders yet</p>
-                <p className="text-xs mb-4">Populate with SA Grade 10-12 subject folders, or create your own.</p>
-                <div className="flex items-center justify-center gap-2">
-                  <Button variant="default" size="sm" onClick={handleSeed} className="min-h-[44px]">
-                    <Database className="size-4" /> Setup Subjects
-                  </Button>
-                </div>
+                <p className="text-xs">Create a new folder to get started.</p>
               </div>
             )}
           </div>

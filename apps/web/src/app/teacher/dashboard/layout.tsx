@@ -5,7 +5,6 @@ import { useRouter, usePathname } from "next/navigation";
 import { Button } from "@my-better-t-app/ui/components/button";
 import { LogOut, ArrowLeft } from "lucide-react";
 import { logoutTeacher, checkTeacherAuth } from "@/app/actions/auth";
-import { seedIfEmpty } from "@/app/actions/seed";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -19,7 +18,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         return;
       }
       setAuthed(true);
-      seedIfEmpty().catch(() => {});
     });
   }, [router]);
 
