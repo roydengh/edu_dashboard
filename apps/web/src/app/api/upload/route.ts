@@ -6,7 +6,11 @@ import { eq } from "drizzle-orm";
 import { db } from "@my-better-t-app/db";
 import { folders } from "@my-better-t-app/db/schema";
 import { createFileEntry } from "@/app/actions/files";
-import { checkTeacherAuth } from "@/app/actions/auth";
+import { checkTeacherAuth, getStudentSession } from "@/app/actions/auth";
+
+function sanitizeFilename(input: string): string {
+  return input.toLowerCase().replace(/[^a-z0-9]/g, "_").replace(/_+/g, "_").replace(/^_|_$/g, "");
+}
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 
@@ -80,21 +84,45 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    if (uploaderRole === "student" && folderId) {
-      if (!studentName || studentName.trim().length < 1 || studentName.trim().length > 100) {
-        return NextResponse.json({ error: "Student name is required (1-100 characters)" }, { status: 400 });
+    let studentSession: Awaited<ReturnType<typeof getStudentSession>> = null;
+    if (uploaderRole === "student") {
+      studentSession = await getStudentSession();
+      if (!studentSession) {
+        return NextResponse.json({ error: "Student session not found. Please login again." }, { status: 401 });
       }
-      const hasChildren = await folderHasChildren(folderId);
-      if (hasChildren) {
-        return NextResponse.json(
-          { error: "Students can only upload files into subfolders (Homeworks, Assignments, or Projects)" },
-          { status: 403 },
-        );
+      if (!studentSession.username || !studentSession.studentNumber) {
+        return NextResponse.json({ error: "Student information not available. Please login again." }, { status: 401 });
+      }
+      if (folderId) {
+        if (!studentName || studentName.trim().length < 1 || studentName.trim().length > 100) {
+          return NextResponse.json({ error: "Student name is required (1-100 characters)" }, { status: 400 });
+        }
+        const hasChildren = await folderHasChildren(folderId);
+        if (hasChildren) {
+          return NextResponse.json(
+            { error: "Students can only upload files into subfolders (Homeworks, Assignments, or Projects)" },
+            { status: 403 },
+          );
+        }
       }
     }
 
     const ext = file.name.split(".").pop() || "";
-    const storedName = `${randomUUID()}.${ext}`;
+    let storedName: string;
+    let displayName: string;
+
+    if (uploaderRole === "student" && studentSession) {
+      const cleanUsername = sanitizeFilename(studentSession.username);
+      const cleanStudentNumber = studentSession.studentNumber.toUpperCase().replace(/[^A-Z0-9]/g, "_").replace(/_+/g, "_").replace(/^_|_$/g, "");
+      const timestamp = new Date().toISOString().split("T")[0];
+      const uuid = randomUUID().split("-")[0];
+      storedName = `${cleanUsername}_${cleanStudentNumber}_${timestamp}_${uuid}.${ext}`;
+      displayName = `${cleanUsername}_${cleanStudentNumber}_${file.name}`;
+    } else {
+      storedName = `${randomUUID()}.${ext}`;
+      displayName = file.name;
+    }
+
     const uploadsDir = join(process.cwd(), "uploads");
 
     await mkdir(uploadsDir, { recursive: true });
@@ -110,7 +138,7 @@ export async function POST(request: NextRequest) {
     await createFileEntry(
       id,
       storedName,
-      file.name,
+      displayName,
       file.type || "application/octet-stream",
       file.size,
       folderId,
@@ -119,7 +147,7 @@ export async function POST(request: NextRequest) {
       stream,
     );
 
-    return NextResponse.json({ id, name: storedName, originalName: file.name });
+    return NextResponse.json({ id, name: storedName, originalName: displayName });
   } catch (error) {
     console.error("Upload error:", error);
     return NextResponse.json({ error: "Upload failed" }, { status: 500 });
