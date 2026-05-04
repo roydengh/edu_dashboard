@@ -15,6 +15,11 @@ export async function getFiles(folderId: string | null) {
   return db.select().from(files).where(eq(files.folderId, folderId)).orderBy(files.name);
 }
 
+export async function getFilesForStudent(folderId: string | null, studentUsername: string) {
+  const folderCondition = folderId === null ? isNull(files.folderId) : eq(files.folderId, folderId);
+  return db.select().from(files).where(and(folderCondition, eq(files.uploadedBy, studentUsername))).orderBy(files.name);
+}
+
 export async function getFilesWithSubmissionCount(folderId: string | null) {
   const result = await db
     .select({

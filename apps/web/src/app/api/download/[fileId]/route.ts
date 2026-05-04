@@ -3,9 +3,9 @@ import { eq } from "drizzle-orm";
 import { db } from "@my-better-t-app/db";
 import { files } from "@my-better-t-app/db/schema";
 import { checkAndRecordDownload } from "@/app/actions/files";
+import { getStudentSession, checkTeacherAuth } from "@/app/actions/auth";
 import { readFile } from "fs/promises";
 import { join } from "path";
-import { cookies } from "next/headers";
 
 export async function GET(
   request: NextRequest,
@@ -17,6 +17,14 @@ export async function GET(
     const file = await db.select().from(files).where(eq(files.id, fileId)).get();
     if (!file) {
       return NextResponse.json({ error: "File not found" }, { status: 404 });
+    }
+
+    const isTeacher = await checkTeacherAuth();
+    if (!isTeacher) {
+      const studentSession = await getStudentSession();
+      if (!studentSession || file.uploadedBy !== studentSession.username) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+      }
     }
 
     const { allowed, reason } = await checkAndRecordDownload(fileId);

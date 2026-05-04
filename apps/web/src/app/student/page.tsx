@@ -18,7 +18,7 @@ import {
 import { FolderIcon, FileIcon, ArrowLeft, Upload, Download, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { getFolders } from "@/app/actions/folders";
-import { getFiles } from "@/app/actions/files";
+import { getFilesForStudent } from "@/app/actions/files";
 import { seedIfEmpty } from "@/app/actions/seed";
 import { getStreams, type StreamWithSubjects } from "@/app/actions/streams";
 import { getAnnouncements, dismissAnnouncement, type Announcement } from "@/app/actions/announcements";
@@ -80,7 +80,7 @@ export default function StudentPage() {
     try {
       const [folderList, fileList] = await Promise.all([
         getFolders(folderId, session.grade),
-        getFiles(folderId),
+        getFilesForStudent(folderId, session.username),
       ]);
       setFolders(folderList as Folder[]);
       setFiles(fileList as FileItem[]);
