@@ -13,7 +13,7 @@ export default function Header() {
     { to: "/teacher", label: "Teacher" },
   ] as const;
 
-  const showStudentLogin = pathname.startsWith("/student") && pathname !== "/student/login";
+  if (pathname.startsWith("/teacher/dashboard")) return null;
 
   return (
     <div>

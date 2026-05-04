@@ -1,14 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter, usePathname } from "next/navigation";
-import { Button } from "@my-better-t-app/ui/components/button";
-import { LogOut, ArrowLeft } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  SidebarProvider,
+  SidebarInset,
+  SidebarTrigger,
+} from "@my-better-t-app/ui/components/sidebar";
+import { TooltipProvider } from "@my-better-t-app/ui/components/tooltip";
+import { TeacherSidebar } from "@/components/teacher-sidebar";
+import { DashboardBreadcrumb } from "@/components/dashboard-breadcrumb";
 import { logoutTeacher, checkTeacherAuth } from "@/app/actions/auth";
+import { clearAllFolders } from "@/app/actions/seed";
+import { toast } from "sonner";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const pathname = usePathname();
   const [authed, setAuthed] = useState(false);
 
   useEffect(() => {
@@ -26,6 +33,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     router.push("/");
   }
 
+  async function handleClearAllFiles() {
+    if (!confirm("Delete ALL folders and files? This cannot be undone.")) return;
+    await clearAllFolders();
+    toast.success("All folders and files deleted");
+  }
+
   if (!authed) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -34,29 +47,23 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     );
   }
 
-  const isLanding = pathname === "/teacher/dashboard";
-
   return (
-    <div className="container mx-auto max-w-4xl px-4 py-4">
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-3">
-          {!isLanding && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => router.push("/teacher/dashboard")}
-              className="min-w-[44px] min-h-[44px]"
-            >
-              <ArrowLeft className="size-4" />
-            </Button>
-          )}
-          <h1 className="text-xl font-bold">Teacher Dashboard</h1>
-        </div>
-        <Button variant="ghost" size="sm" onClick={handleLogout} className="min-h-[44px] text-muted-foreground">
-          <LogOut className="size-4" /> Logout
-        </Button>
-      </div>
-      {children}
-    </div>
+    <TooltipProvider>
+      <SidebarProvider>
+        <TeacherSidebar
+          onLogout={handleLogout}
+          onClearAllFiles={handleClearAllFiles}
+        />
+        <SidebarInset>
+          <header className="flex h-10 items-center gap-3 border-b px-4">
+            <SidebarTrigger />
+            <DashboardBreadcrumb />
+          </header>
+          <main className="flex-1 p-4">
+            {children}
+          </main>
+        </SidebarInset>
+      </SidebarProvider>
+    </TooltipProvider>
   );
 }
