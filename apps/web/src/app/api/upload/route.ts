@@ -135,6 +135,12 @@ export async function POST(request: NextRequest) {
     const grade = formData.get("grade") as string | null;
     const stream = formData.get("stream") as string | null;
 
+    let description: string | null = null;
+    if (uploaderRole === "student") {
+      const now = new Date();
+      description = `Submitted on ${now.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })} at ${now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
+    }
+
     await createFileEntry(
       id,
       storedName,
@@ -145,6 +151,7 @@ export async function POST(request: NextRequest) {
       studentName,
       grade,
       stream,
+      description,
     );
 
     return NextResponse.json({ id, name: storedName, originalName: displayName });

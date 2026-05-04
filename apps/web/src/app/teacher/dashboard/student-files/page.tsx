@@ -59,7 +59,7 @@ import {
 import { getGradeStatistics, type GradeStatistics } from "@/app/actions/grades";
 
 type Folder = { id: string; name: string; parentId: string | null; grade: string; createdAt: Date; updatedAt: Date };
-type FileWithCount = { id: string; name: string; originalName: string; mimeType: string; size: number; folderId: string | null; uploadedBy: string | null; createdAt: Date; submissionCount: number };
+type FileWithCount = { id: string; name: string; originalName: string; mimeType: string; size: number; folderId: string | null; uploadedBy: string | null; description: string | null; createdAt: Date; submissionCount: number };
 
 export default function StudentFilesPage() {
   const searchParams = useSearchParams();
@@ -559,6 +559,9 @@ export default function StudentFilesPage() {
                         {file.submissionCount} {file.submissionCount === 1 ? "submission" : "submissions"}
                       </span>
                     </div>
+                    {file.description && (
+                      <p className="text-xs text-muted-foreground mt-0.5">{file.description}</p>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center gap-1">

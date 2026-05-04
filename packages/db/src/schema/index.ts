@@ -17,6 +17,7 @@ export const files = sqliteTable("files", {
   size: integer("size").notNull(),
   folderId: text("folder_id"),
   uploadedBy: text("uploaded_by"),
+  description: text("description"),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
 });
 

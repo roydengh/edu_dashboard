@@ -26,7 +26,7 @@ import { getStudentSession, logoutStudent } from "@/app/actions/auth";
 import { AnnouncementBanner } from "@/components/announcement-banner";
 
 type Folder = { id: string; name: string; parentId: string | null; grade: string; createdAt: Date; updatedAt: Date };
-type FileItem = { id: string; name: string; originalName: string; mimeType: string; size: number; folderId: string | null; uploadedBy: string | null; createdAt: Date };
+type FileItem = { id: string; name: string; originalName: string; mimeType: string; size: number; folderId: string | null; uploadedBy: string | null; description: string | null; createdAt: Date };
 type StudentSession = { id: string; username: string; studentNumber: string; grade: string; stream: string };
 
 export default function StudentPage() {
@@ -314,6 +314,9 @@ export default function StudentPage() {
                   {formatFileSize(file.size)}
                   {file.uploadedBy && <> &middot; by {file.uploadedBy}</>}
                 </p>
+                {file.description && (
+                  <p className="text-xs text-muted-foreground mt-0.5">{file.description}</p>
+                )}
               </div>
             </div>
             <Button

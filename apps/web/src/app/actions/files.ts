@@ -30,6 +30,7 @@ export async function getFilesWithSubmissionCount(folderId: string | null) {
       size: files.size,
       folderId: files.folderId,
       uploadedBy: files.uploadedBy,
+      description: files.description,
       createdAt: files.createdAt,
       submissionCount: sql<number>`count(${downloadLogs.id})`,
     })
@@ -52,6 +53,7 @@ export async function createFileEntry(
   uploadedBy: string | null,
   grade: string | null = null,
   stream: string | null = null,
+  description: string | null = null,
 ) {
   await db.insert(files).values({
     id,
@@ -61,6 +63,7 @@ export async function createFileEntry(
     size,
     folderId,
     uploadedBy,
+    description,
     createdAt: new Date(),
   });
 
