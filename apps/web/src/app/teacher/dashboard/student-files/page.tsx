@@ -445,12 +445,10 @@ export default function StudentFilesPage() {
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <label className="inline-flex">
-                <input ref={fileInputRef} type="file" className="hidden" onChange={handleUpload} />
-                <Button variant="outline" size="sm" className="min-h-[44px] cursor-pointer">
-                  <Upload className="size-4" /> Upload
-                </Button>
-              </label>
+              <input ref={fileInputRef} type="file" className="hidden" onChange={handleUpload} />
+              <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} className="min-h-[44px] cursor-pointer">
+                <Upload className="size-4" /> Upload
+              </Button>
               <Dialog open={newFolderOpen} onOpenChange={setNewFolderOpen}>
                 <DialogTrigger render={<Button variant="outline" size="sm" className="min-h-[44px]" />}>
                   <Plus className="size-4" /> New Folder
