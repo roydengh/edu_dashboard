@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
     const formData = await request.formData();
     const file = formData.get("file") as File | null;
     const folderId = (formData.get("folderId") as string) || null;
-    const description = (formData.get("description") as string) || undefined;
+    const rawDescription = (formData.get("description") as string) || undefined;
     const tags = (formData.get("tags") as string) || undefined;
 
     if (!file) {
@@ -74,6 +74,9 @@ export async function POST(request: NextRequest) {
     await writeFile(join(uploadsDir, storedName), buffer);
 
     const id = randomUUID();
+    const now = new Date();
+    const description = rawDescription?.trim()
+      || `Submitted on ${now.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })} at ${now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })}`;
     await uploadTeacherFile(
       id,
       storedName,
