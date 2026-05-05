@@ -1,6 +1,6 @@
 "use server";
 
-import { eq, isNull, and, sql } from "drizzle-orm";
+import { eq, isNull, and, sql, desc } from "drizzle-orm";
 import { db } from "@my-better-t-app/db";
 import { files, downloadLogs, folders } from "@my-better-t-app/db/schema";
 import { cookies } from "next/headers";
@@ -17,7 +17,7 @@ export async function getFiles(folderId: string | null) {
 
 export async function getFilesForStudent(folderId: string | null, studentUsername: string) {
   const folderCondition = folderId === null ? isNull(files.folderId) : eq(files.folderId, folderId);
-  return db.select().from(files).where(and(folderCondition, eq(files.uploadedBy, studentUsername))).orderBy(files.name);
+  return db.select().from(files).where(and(folderCondition, eq(files.uploadedBy, studentUsername))).orderBy(desc(files.createdAt));
 }
 
 export async function getFilesWithSubmissionCount(folderId: string | null) {

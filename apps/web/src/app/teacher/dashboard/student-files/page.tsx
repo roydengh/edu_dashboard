@@ -126,8 +126,11 @@ export default function StudentFilesPage() {
         getFolders(folderId, selectedGrade || undefined),
         getFilesWithSubmissionCount(folderId),
       ]);
+      const sortedFiles = (fileList as FileWithCount[]).sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
       setFolders(folderList as Folder[]);
-      setFiles(fileList as FileWithCount[]);
+      setFiles(sortedFiles);
     } catch {
       toast.error("Failed to load content");
     }
@@ -565,12 +568,8 @@ export default function StudentFilesPage() {
                       </p>
                       <div className="flex items-center gap-3 text-xs text-muted-foreground">
                         <span>{formatFileSize(file.size)}</span>
-                        <span>{formatDate(file.createdAt)}</span>
-                        <span className="flex items-center gap-1">
-                          <Users className="size-3" />
-                          {file.submissionCount} {file.submissionCount === 1 ? "submission" : "submissions"}
-                        </span>
                       </div>
+
                       {file.description && (
                         <p className="text-xs text-muted-foreground mt-0.5">{file.description}</p>
                       )}
