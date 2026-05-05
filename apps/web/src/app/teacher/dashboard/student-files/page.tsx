@@ -36,7 +36,6 @@ import {
   Music,
   Award,
   FileText,
-  RotateCcw,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -427,21 +426,23 @@ export default function StudentFilesPage() {
         <>
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
-              <span className="text-sm bg-primary/10 text-primary px-2 py-0.5 rounded-none font-medium">
-                Grade {selectedGrade} · Stream {selectedStream} ({streamsData.find((s) => s.key === selectedStream && s.grade === selectedGrade)?.name ?? ""})
-              </span>
-              <button
-                onClick={changeStream}
-                className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
-              >
-                <RotateCcw className="size-3" /> Stream
-              </button>
               <button
                 onClick={changeGrade}
-                className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
+                className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1"
               >
-                <RotateCcw className="size-3" /> Grade
+                <ArrowLeft className="size-3.5" /> Grades
               </button>
+              <span className="text-sm text-muted-foreground">/</span>
+              <button
+                onClick={changeStream}
+                className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1"
+              >
+                <ArrowLeft className="size-3.5" /> Grade {selectedGrade}
+              </button>
+              <span className="text-sm text-muted-foreground">/</span>
+              <span className="text-sm font-medium">
+                Stream {selectedStream} ({streamsData.find((s) => s.key === selectedStream && s.grade === selectedGrade)?.name ?? ""})
+              </span>
             </div>
             <div className="flex items-center gap-2">
               <label className="inline-flex">
