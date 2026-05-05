@@ -74,9 +74,7 @@ export async function POST(request: NextRequest) {
     await writeFile(join(uploadsDir, storedName), buffer);
 
     const id = randomUUID();
-    const now = new Date();
-    const description = rawDescription?.trim()
-      || `Submitted on ${now.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })} at ${now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })}`;
+    const description = rawDescription?.trim() || undefined;
     await uploadTeacherFile(
       id,
       storedName,

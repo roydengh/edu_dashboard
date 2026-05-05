@@ -248,12 +248,15 @@ export default function TeacherFilesPage() {
   }
 
   function formatDate(date: Date) {
-    return new Date(date).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+    const d = new Date(date);
+    const weekday = d.toLocaleDateString("en-US", { weekday: "long" });
+    const month = d.toLocaleDateString("en-US", { month: "long" });
+    const day = d.getDate();
+    const year = d.getFullYear();
+    const hours = String(d.getHours()).padStart(2, "0");
+    const minutes = String(d.getMinutes()).padStart(2, "0");
+    const seconds = String(d.getSeconds()).padStart(2, "0");
+    return `Uploaded on ${weekday}, ${month} ${day}, ${year} at ${hours}:${minutes}:${seconds}`;
   }
 
   function parseTags(tagsStr: string | null): string[] {

@@ -1,6 +1,6 @@
 "use server";
 
-import { eq, isNull, and, like, or } from "drizzle-orm";
+import { eq, isNull, and, like, or, desc } from "drizzle-orm";
 import { db } from "@my-better-t-app/db";
 import { teacherFiles, teacherFolders } from "@my-better-t-app/db/schema";
 import { randomUUID } from "crypto";
@@ -89,9 +89,9 @@ export async function getTeacherFiles(folderId?: string | null) {
   if (!(await checkTeacherAuth())) return [];
 
   if (!folderId) {
-    return db.select().from(teacherFiles).where(isNull(teacherFiles.folderId)).orderBy(teacherFiles.name);
+    return db.select().from(teacherFiles).where(isNull(teacherFiles.folderId)).orderBy(desc(teacherFiles.createdAt));
   }
-  return db.select().from(teacherFiles).where(eq(teacherFiles.folderId, folderId)).orderBy(teacherFiles.name);
+  return db.select().from(teacherFiles).where(eq(teacherFiles.folderId, folderId)).orderBy(desc(teacherFiles.createdAt));
 }
 
 export async function searchTeacherFiles(query: string) {
@@ -103,7 +103,7 @@ export async function searchTeacherFiles(query: string) {
     .select()
     .from(teacherFiles)
     .where(or(like(teacherFiles.name, pattern), like(teacherFiles.originalName, pattern), like(teacherFiles.description, pattern), like(teacherFiles.tags, pattern)))
-    .orderBy(teacherFiles.name);
+    .orderBy(desc(teacherFiles.createdAt));
 }
 
 export async function uploadTeacherFile(
