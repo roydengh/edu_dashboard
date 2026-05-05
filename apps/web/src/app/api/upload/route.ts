@@ -136,9 +136,9 @@ export async function POST(request: NextRequest) {
     const stream = formData.get("stream") as string | null;
 
     let description: string | null = null;
-    if (uploaderRole === "student") {
+    if (uploaderRole === "student" || uploaderRole === "teacher") {
       const now = new Date();
-      description = `Submitted on ${now.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })} at ${now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
+      description = `Submitted on ${now.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })} at ${now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })}`;
     }
 
     await createFileEntry(

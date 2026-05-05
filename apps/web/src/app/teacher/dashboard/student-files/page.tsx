@@ -541,45 +541,59 @@ export default function StudentFilesPage() {
               </div>
             ))}
 
-            {files.map((file) => (
-              <div
-                key={file.id}
-                className="flex items-center justify-between p-3 border rounded-none hover:bg-accent/50 hover:border-hover-border transition-colors"
-              >
-                <div className="flex items-center gap-3 flex-1 min-w-0">
-                  <FileIcon className="size-5 text-blue-500 shrink-0" />
-                  <div className="min-w-0">
-                    <p className="font-medium truncate">{file.originalName}</p>
-                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                      <span>{formatFileSize(file.size)}</span>
-                      <span>{formatDate(file.createdAt)}</span>
-                      <span className="flex items-center gap-1">
-                        <Users className="size-3" />
-                        {file.submissionCount} {file.submissionCount === 1 ? "submission" : "submissions"}
-                      </span>
+            {files.map((file) => {
+              const isTeacherUpload = file.uploadedBy === null;
+              return (
+                <div
+                  key={file.id}
+                  className={`flex items-center justify-between p-3 border rounded-none transition-colors ${
+                    isTeacherUpload
+                      ? "bg-emerald-500/5 border-emerald-500/20 hover:bg-emerald-500/10"
+                      : "hover:bg-accent/50 hover:border-hover-border"
+                  }`}
+                >
+                  <div className="flex items-center gap-3 flex-1 min-w-0">
+                    <FileIcon className={`size-5 shrink-0 ${isTeacherUpload ? "text-emerald-500" : "text-blue-500"}`} />
+                    <div className="min-w-0">
+                      <p className="font-medium truncate">
+                        {file.originalName}
+                        {isTeacherUpload && (
+                          <span className="ml-2 inline-flex items-center px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-emerald-500/15 text-emerald-600 rounded-sm align-middle">
+                            Teacher
+                          </span>
+                        )}
+                      </p>
+                      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                        <span>{formatFileSize(file.size)}</span>
+                        <span>{formatDate(file.createdAt)}</span>
+                        <span className="flex items-center gap-1">
+                          <Users className="size-3" />
+                          {file.submissionCount} {file.submissionCount === 1 ? "submission" : "submissions"}
+                        </span>
+                      </div>
+                      {file.description && (
+                        <p className="text-xs text-muted-foreground mt-0.5">{file.description}</p>
+                      )}
                     </div>
-                    {file.description && (
-                      <p className="text-xs text-muted-foreground mt-0.5">{file.description}</p>
-                    )}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <a href={`/api/download/${file.id}`}>
+                      <Button variant="ghost" size="icon-sm" className="min-w-[44px] min-h-[44px]">
+                        <Download className="size-3.5" />
+                      </Button>
+                    </a>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => handleDeleteFile(file.id)}
+                      className="min-w-[44px] min-h-[44px] text-destructive hover:text-destructive"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </Button>
                   </div>
                 </div>
-                <div className="flex items-center gap-1">
-                  <a href={`/api/download/${file.id}`}>
-                    <Button variant="ghost" size="icon-sm" className="min-w-[44px] min-h-[44px]">
-                      <Download className="size-3.5" />
-                    </Button>
-                  </a>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => handleDeleteFile(file.id)}
-                    className="min-w-[44px] min-h-[44px] text-destructive hover:text-destructive"
-                  >
-                    <Trash2 className="size-3.5" />
-                  </Button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
 
             {filteredFolders.length === 0 && files.length === 0 && !loading && (
               <div className="text-center py-12 text-muted-foreground">
