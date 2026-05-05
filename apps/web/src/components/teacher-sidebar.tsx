@@ -23,11 +23,13 @@ import {
   Activity,
   Trash2,
   LogOut,
+  Share2,
 } from "lucide-react"
 
 const navItems = [
   { title: "My Files", href: "/teacher/dashboard/files", icon: FileIcon },
   { title: "Student Files", href: "/teacher/dashboard/student-files", icon: FolderIcon },
+  { title: "Distribute Files", href: "/teacher/dashboard/distribute-files", icon: Share2 },
   { title: "Manage Streams", href: "/teacher/dashboard/streams", icon: Layers },
   { title: "Announcements", href: "/teacher/dashboard/announcements", icon: Bell },
   { title: "Manage Students", href: "/teacher/dashboard/students", icon: Users },

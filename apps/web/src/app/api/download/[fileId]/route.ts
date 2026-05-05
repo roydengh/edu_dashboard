@@ -22,7 +22,10 @@ export async function GET(
     const isTeacher = await checkTeacherAuth();
     if (!isTeacher) {
       const studentSession = await getStudentSession();
-      if (!studentSession || file.uploadedBy !== studentSession.username) {
+      if (!studentSession) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+      }
+      if (file.uploadedBy !== null && file.uploadedBy !== studentSession.username) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
       }
     }

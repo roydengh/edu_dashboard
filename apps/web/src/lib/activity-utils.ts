@@ -27,6 +27,8 @@ export type EventType =
   | "teacher_folder_deleted"
   | "teacher_file_uploaded"
   | "teacher_file_deleted"
+  | "file_distributed"
+  | "distributed_file_deleted"
   | "system";
 
 export type UserRole = "student" | "teacher" | "system";
@@ -79,6 +81,11 @@ export interface ActivityMetadata {
   targetStreamKey?: string | null;
   targetStreamName?: string | null;
   subjectCount?: number | null;
+  sharedFileId?: string | null;
+  distributedCount?: number | null;
+  targetStreamKeys?: string[] | null;
+  subject?: string | null;
+  deletedReferences?: number | null;
   oldName?: string | null;
   newName?: string | null;
   newIcon?: string | null;
@@ -155,6 +162,8 @@ export function getEventTypeLabel(eventType: EventType): string {
     teacher_folder_deleted: "Teacher Folder Deleted",
     teacher_file_uploaded: "Teacher File Uploaded",
     teacher_file_deleted: "Teacher File Deleted",
+    file_distributed: "File Distributed",
+    distributed_file_deleted: "Distributed File Deleted",
     system: "System",
   };
   return labels[eventType] || eventType;

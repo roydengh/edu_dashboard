@@ -57,6 +57,13 @@
       "when": 1777584451756,
       "tag": "0007_lying_rhino",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1778020714369,
+      "tag": "0008_familiar_guardian",
+      "breakpoints": true
     }
   ]
 }

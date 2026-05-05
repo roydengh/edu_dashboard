@@ -18,6 +18,20 @@ export const files = sqliteTable("files", {
   folderId: text("folder_id"),
   uploadedBy: text("uploaded_by"),
   description: text("description"),
+  sharedFileId: text("shared_file_id"),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
+});
+
+export const sharedFiles = sqliteTable("shared_files", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  originalName: text("original_name").notNull(),
+  mimeType: text("mime_type").notNull(),
+  size: integer("size").notNull(),
+  grade: text("grade").notNull(),
+  subject: text("subject").notNull(),
+  description: text("description"),
+  referenceCount: integer("reference_count").notNull().default(0),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
 });
 

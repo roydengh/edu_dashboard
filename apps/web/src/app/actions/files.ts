@@ -2,7 +2,7 @@
 
 import { eq, isNull, and, sql, desc } from "drizzle-orm";
 import { db } from "@my-better-t-app/db";
-import { files, downloadLogs, folders } from "@my-better-t-app/db/schema";
+import { files, downloadLogs, folders, sharedFiles } from "@my-better-t-app/db/schema";
 import { cookies } from "next/headers";
 import { randomUUID } from "crypto";
 import { checkTeacherAuth } from "@/app/actions/auth";
@@ -108,13 +108,32 @@ export async function deleteFile(id: string) {
   await db.delete(downloadLogs).where(eq(downloadLogs.fileId, id));
   await db.delete(files).where(eq(files.id, id));
 
-  try {
-    const fs = await import("fs/promises");
-    const path = await import("path");
-    const uploadsDir = path.join(process.cwd(), "uploads");
-    await fs.unlink(path.join(uploadsDir, file.name));
-  } catch {
-    // File may already be deleted
+  if (file.sharedFileId) {
+    const sharedFile = await db.select().from(sharedFiles).where(eq(sharedFiles.id, file.sharedFileId)).get();
+    if (sharedFile) {
+      const newCount = Math.max(0, sharedFile.referenceCount - 1);
+      if (newCount === 0) {
+        await db.delete(sharedFiles).where(eq(sharedFiles.id, file.sharedFileId));
+        try {
+          const fs = await import("fs/promises");
+          const path = await import("path");
+          const uploadsDir = path.join(process.cwd(), "uploads");
+          await fs.unlink(path.join(uploadsDir, sharedFile.name));
+        } catch {}
+      } else {
+        await db
+          .update(sharedFiles)
+          .set({ referenceCount: newCount })
+          .where(eq(sharedFiles.id, file.sharedFileId));
+      }
+    }
+  } else {
+    try {
+      const fs = await import("fs/promises");
+      const path = await import("path");
+      const uploadsDir = path.join(process.cwd(), "uploads");
+      await fs.unlink(path.join(uploadsDir, file.name));
+    } catch {}
   }
 
   await logActivity(
