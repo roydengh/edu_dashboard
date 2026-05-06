@@ -6,6 +6,7 @@ import { eq, and, count } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { checkTeacherAuth } from "@/app/actions/auth";
 import { logActivity } from "./activity";
+import { createSubjectFoldersForStream } from "./folders";
 import { STREAM_MAPPINGS, DEFAULT_SUBJECTS, STREAM_KEYS, STREAM_DEFAULT_SUBJECTS } from "@/lib/stream-mappings";
 
 export type StreamWithSubjects = {
@@ -149,6 +150,11 @@ export async function duplicateStream(streamId: string, targetGrade: string, new
     });
   }
 
+  if (subjects.length > 0) {
+    const subjectNames = subjects.map((s) => s.subjectName);
+    await createSubjectFoldersForStream(newStreamId, targetGrade, subjectNames);
+  }
+
   await logActivity(
     "stream_duplicated",
     "teacher",
@@ -216,6 +222,8 @@ export async function createMultipleStreams(grade: string, streamKeys: string[])
       });
     }
 
+    await createSubjectFoldersForStream(id, grade, [...DEFAULT_SUBJECTS, ...extraSubjects]);
+
     await logActivity(
       "stream_created",
       "teacher",
@@ -274,6 +282,12 @@ export async function addSubjectToStream(streamId: string, subjectName: string) 
     subjectName,
     createdAt: new Date(),
   });
+
+  const stream = await db.select().from(streams).where(eq(streams.id, streamId)).get();
+  if (stream) {
+    await createSubjectFoldersForStream(streamId, stream.grade, [subjectName]);
+  }
+
   return { success: true };
 }
 
@@ -288,6 +302,7 @@ export async function bulkAddSubjectsToStream(streamId: string, subjectNames: st
   const existingNames = new Set(existing.map((s) => s.subjectName));
   let addedCount = 0;
   const skippedSubjects: string[] = [];
+  const newlyAdded: string[] = [];
 
   for (const subjectName of subjectNames) {
     if (existingNames.has(subjectName)) {
@@ -301,6 +316,14 @@ export async function bulkAddSubjectsToStream(streamId: string, subjectNames: st
       createdAt: new Date(),
     });
     addedCount++;
+    newlyAdded.push(subjectName);
+  }
+
+  if (newlyAdded.length > 0) {
+    const stream = await db.select().from(streams).where(eq(streams.id, streamId)).get();
+    if (stream) {
+      await createSubjectFoldersForStream(streamId, stream.grade, newlyAdded);
+    }
   }
 
   return { success: true, addedCount, skippedSubjects };
@@ -336,6 +359,7 @@ export async function bulkCopySubjectsToStreams(sourceStreamId: string, targetSt
     if (!targetStream) continue;
 
     let addedCount = 0;
+    const newlyAdded: string[] = [];
     for (const subject of sourceSubjects) {
       const existing = await db
         .select()
@@ -353,7 +377,12 @@ export async function bulkCopySubjectsToStreams(sourceStreamId: string, targetSt
           createdAt: new Date(),
         });
         addedCount++;
+        newlyAdded.push(subject.subjectName);
       }
+    }
+
+    if (newlyAdded.length > 0) {
+      await createSubjectFoldersForStream(targetId, targetStream.grade, newlyAdded);
     }
 
     if (addedCount > 0) {
