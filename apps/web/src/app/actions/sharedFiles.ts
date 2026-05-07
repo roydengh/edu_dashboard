@@ -109,51 +109,46 @@ export async function distributeFile(
     createdAt: new Date(),
   });
 
-  let distributedCount = 0;
-  const targetStreamKeys: string[] = [];
+  const targetStreamKeys = streamInfos.map((s) => s.key);
 
-  for (const streamInfo of streamInfos) {
-    let folderId = streamInfo.subjectFolderId;
-
-    if (!folderId) {
-      const existingFolders = await db
-        .select()
-        .from(folders)
-        .where(and(eq(folders.grade, grade), isNull(folders.parentId)));
-      const match = existingFolders.find((f) => f.name === subject);
-      if (match) {
-        folderId = match.id;
-      } else {
-        const newFolderId = randomUUID();
-        await db.insert(folders).values({
-          id: newFolderId,
-          name: subject,
-          parentId: null,
-          grade,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        });
-        folderId = newFolderId;
-      }
+  let folderId = streamInfos.find((s) => s.subjectFolderId)?.subjectFolderId;
+  if (!folderId) {
+    const existingFolders = await db
+      .select()
+      .from(folders)
+      .where(and(eq(folders.grade, grade), isNull(folders.parentId)));
+    const match = existingFolders.find((f) => f.name === subject);
+    if (match) {
+      folderId = match.id;
+    } else {
+      const newFolderId = randomUUID();
+      await db.insert(folders).values({
+        id: newFolderId,
+        name: subject,
+        parentId: null,
+        grade,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+      folderId = newFolderId;
     }
-
-    const fileId = randomUUID();
-    await db.insert(files).values({
-      id: fileId,
-      name: physicalFileName,
-      originalName,
-      mimeType,
-      size,
-      folderId,
-      uploadedBy: null,
-      description: description?.trim() || null,
-      sharedFileId,
-      createdAt: new Date(),
-    });
-
-    distributedCount++;
-    targetStreamKeys.push(streamInfo.key);
   }
+
+  const fileId = randomUUID();
+  await db.insert(files).values({
+    id: fileId,
+    name: physicalFileName,
+    originalName,
+    mimeType,
+    size,
+    folderId,
+    uploadedBy: null,
+    description: description?.trim() || null,
+    sharedFileId,
+    createdAt: new Date(),
+  });
+
+  const distributedCount = streamInfos.length;
 
   await logActivity("file_distributed", "teacher", "Teacher", {
     sharedFileId,
