@@ -21,6 +21,7 @@ import {
   getStreamsWithSubject,
   getDistributedFiles,
   deleteDistributedFile,
+  getSubFoldersForSubject,
   type StreamInfo,
   type DistributedFile,
 } from "@/app/actions/sharedFiles";
@@ -60,6 +61,11 @@ export default function DistributeFilesPage() {
   const [selectedSubject, setSelectedSubject] = useState<string>("");
   const [targetStreams, setTargetStreams] = useState<StreamInfo[]>([]);
 
+  const [subFolders, setSubFolders] = useState<string[]>([]);
+  const [selectedSubFolder, setSelectedSubFolder] = useState<string | null>(null);
+  const [newSubFolderName, setNewSubFolderName] = useState("");
+  const [isCreatingNewSubFolder, setIsCreatingNewSubFolder] = useState(false);
+
   const [distributedFiles, setDistributedFiles] = useState<DistributedFile[]>([]);
   const [distributing, setDistributing] = useState(false);
 
@@ -88,6 +94,17 @@ export default function DistributeFilesPage() {
     } else {
       setTargetStreams([]);
     }
+  }, [selectedGrade, selectedSubject]);
+
+  useEffect(() => {
+    if (selectedGrade && selectedSubject) {
+      getSubFoldersForSubject(selectedGrade, selectedSubject).then(setSubFolders);
+    } else {
+      setSubFolders([]);
+    }
+    setSelectedSubFolder(null);
+    setNewSubFolderName("");
+    setIsCreatingNewSubFolder(false);
   }, [selectedGrade, selectedSubject]);
 
   async function loadDistributedFiles() {
@@ -145,6 +162,11 @@ export default function DistributeFilesPage() {
       formData.append("sourceType", sourceType);
       if (description.trim()) formData.append("description", description.trim());
 
+      const effectiveSubFolder = isCreatingNewSubFolder && newSubFolderName.trim()
+        ? newSubFolderName.trim()
+        : selectedSubFolder;
+      if (effectiveSubFolder) formData.append("subFolder", effectiveSubFolder);
+
       if (sourceType === "upload" && uploadFile) {
         formData.append("file", uploadFile);
       } else if (sourceType === "myfiles" && selectedMyFile) {
@@ -184,6 +206,10 @@ export default function DistributeFilesPage() {
     setSelectedGrade("");
     setSelectedSubject("");
     setTargetStreams([]);
+    setSubFolders([]);
+    setSelectedSubFolder(null);
+    setNewSubFolderName("");
+    setIsCreatingNewSubFolder(false);
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
@@ -318,14 +344,86 @@ export default function DistributeFilesPage() {
                 </div>
               )}
 
+              {selectedGrade && selectedSubject && (
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">3.1. Select Sub-Folder (optional)</Label>
+                  <div className="flex gap-2">
+                    <Button
+                      variant={!isCreatingNewSubFolder ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => setIsCreatingNewSubFolder(false)}
+                    >
+                      Select Existing
+                    </Button>
+                    <Button
+                      variant={isCreatingNewSubFolder ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => setIsCreatingNewSubFolder(true)}
+                    >
+                      Create New
+                    </Button>
+                  </div>
+
+                  {!isCreatingNewSubFolder ? (
+                    <div className="flex gap-2 flex-wrap">
+                      <Button
+                        variant={selectedSubFolder === null ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => setSelectedSubFolder(null)}
+                      >
+                        Root Folder
+                      </Button>
+                      {subFolders.map((folder) => (
+                        <Button
+                          key={folder}
+                          variant={selectedSubFolder === folder ? "default" : "outline"}
+                          size="sm"
+                          onClick={() => setSelectedSubFolder(folder)}
+                        >
+                          {folder}
+                        </Button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="flex gap-2">
+                      <Input
+                        placeholder="New sub-folder name"
+                        value={newSubFolderName}
+                        onChange={(e) => setNewSubFolderName(e.target.value)}
+                      />
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          const name = newSubFolderName.trim();
+                          if (name && !subFolders.includes(name)) {
+                            setSubFolders((prev) => [...prev, name]);
+                          }
+                          setNewSubFolderName("");
+                          setIsCreatingNewSubFolder(false);
+                          setSelectedSubFolder(name || null);
+                        }}
+                        disabled={!newSubFolderName.trim()}
+                      >
+                        Create
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {selectedGrade && selectedSubject && getSelectedFileName() && (
                 <div className="space-y-2">
-                  <Label className="text-sm font-medium">4. Preview Distribution</Label>
+                  <Label className="text-sm font-medium">5. Preview Distribution</Label>
                   <DistributionPreview
                     streams={targetStreams}
                     subject={selectedSubject}
                     fileName={getSelectedFileName()}
                     fileSize={getSelectedFileSize()}
+                    subFolder={
+                      isCreatingNewSubFolder && newSubFolderName.trim()
+                        ? newSubFolderName.trim()
+                        : selectedSubFolder ?? undefined
+                    }
                   />
                 </div>
               )}

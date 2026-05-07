@@ -79,6 +79,25 @@ export async function getStreamsWithSubject(grade: string, subject: string): Pro
   return result;
 }
 
+export async function getSubFoldersForSubject(grade: string, subject: string): Promise<string[]> {
+  if (!(await checkTeacherAuth())) return [];
+
+  const subjectFolder = await db
+    .select()
+    .from(folders)
+    .where(and(eq(folders.grade, grade), isNull(folders.parentId), eq(folders.name, subject)))
+    .get();
+
+  if (!subjectFolder) return [];
+
+  const subFoldersList = await db
+    .select()
+    .from(folders)
+    .where(eq(folders.parentId, subjectFolder.id));
+
+  return subFoldersList.map((f) => f.name);
+}
+
 export async function distributeFile(
   physicalFileName: string,
   originalName: string,
@@ -87,6 +106,7 @@ export async function distributeFile(
   grade: string,
   subject: string,
   description?: string,
+  subFolder?: string,
 ): Promise<{ success: boolean; error?: string; distributedCount?: number; targetStreams?: string[] }> {
   if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
 
@@ -111,15 +131,15 @@ export async function distributeFile(
 
   const targetStreamKeys = streamInfos.map((s) => s.key);
 
-  let folderId = streamInfos.find((s) => s.subjectFolderId)?.subjectFolderId;
-  if (!folderId) {
+  let subjectFolderId = streamInfos.find((s) => s.subjectFolderId)?.subjectFolderId;
+  if (!subjectFolderId) {
     const existingFolders = await db
       .select()
       .from(folders)
       .where(and(eq(folders.grade, grade), isNull(folders.parentId)));
     const match = existingFolders.find((f) => f.name === subject);
     if (match) {
-      folderId = match.id;
+      subjectFolderId = match.id;
     } else {
       const newFolderId = randomUUID();
       await db.insert(folders).values({
@@ -130,7 +150,32 @@ export async function distributeFile(
         createdAt: new Date(),
         updatedAt: new Date(),
       });
-      folderId = newFolderId;
+      subjectFolderId = newFolderId;
+    }
+  }
+
+  let targetFolderId = subjectFolderId;
+
+  if (subFolder) {
+    const existingSubFolder = await db
+      .select()
+      .from(folders)
+      .where(and(eq(folders.parentId, subjectFolderId), eq(folders.name, subFolder)))
+      .get();
+
+    if (existingSubFolder) {
+      targetFolderId = existingSubFolder.id;
+    } else {
+      const newSubFolderId = randomUUID();
+      await db.insert(folders).values({
+        id: newSubFolderId,
+        name: subFolder,
+        parentId: subjectFolderId,
+        grade,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+      targetFolderId = newSubFolderId;
     }
   }
 
@@ -141,7 +186,7 @@ export async function distributeFile(
     originalName,
     mimeType,
     size,
-    folderId,
+    folderId: targetFolderId,
     uploadedBy: null,
     description: description?.trim() || null,
     sharedFileId,

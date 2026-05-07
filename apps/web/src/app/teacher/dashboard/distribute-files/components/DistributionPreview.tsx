@@ -8,6 +8,7 @@ interface DistributionPreviewProps {
   subject: string;
   fileName: string;
   fileSize: number;
+  subFolder?: string;
 }
 
 function formatFileSize(bytes: number) {
@@ -16,7 +17,7 @@ function formatFileSize(bytes: number) {
   return `${(bytes / 1048576).toFixed(1)} MB`;
 }
 
-export function DistributionPreview({ streams, subject, fileName, fileSize }: DistributionPreviewProps) {
+export function DistributionPreview({ streams, subject, fileName, fileSize, subFolder }: DistributionPreviewProps) {
   const totalStudents = streams.reduce((sum, s) => sum + s.studentCount, 0);
 
   if (streams.length === 0) {
@@ -39,6 +40,16 @@ export function DistributionPreview({ streams, subject, fileName, fileSize }: Di
         <FileIcon className="size-4 text-blue-500" />
         <span className="text-sm font-medium truncate">{fileName}</span>
         <span className="text-xs text-muted-foreground">({formatFileSize(fileSize)})</span>
+      </div>
+
+      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <span>{subject}</span>
+        {subFolder && (
+          <>
+            <span>/</span>
+            <span>{subFolder}</span>
+          </>
+        )}
       </div>
 
       <div>

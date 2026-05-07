@@ -47,6 +47,7 @@ export async function POST(request: NextRequest) {
     const subject = formData.get("subject") as string;
     const sourceType = formData.get("sourceType") as string;
     const description = (formData.get("description") as string) || undefined;
+    const subFolder = (formData.get("subFolder") as string) || undefined;
 
     if (!grade || !subject) {
       return NextResponse.json({ error: "Grade and subject are required" }, { status: 400 });
@@ -122,6 +123,7 @@ export async function POST(request: NextRequest) {
       grade,
       subject,
       description,
+      subFolder,
     );
 
     if (!result.success) {
