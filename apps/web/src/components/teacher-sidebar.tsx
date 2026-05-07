@@ -46,7 +46,7 @@ export function TeacherSidebar({ onLogout, onClearAllFiles }: TeacherSidebarProp
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="p-3 group-data-[collapsible=icon]:p-2">
-        <h2 className="text-sm font-semibold group-data-[collapsible=icon]:hidden">
+        <h2 className="text-sm font-semibold tracking-tight group-data-[collapsible=icon]:hidden">
           Teacher Dashboard
         </h2>
       </SidebarHeader>
@@ -65,11 +65,11 @@ export function TeacherSidebar({ onLogout, onClearAllFiles }: TeacherSidebarProp
                       tooltip={item.title}
                       className={
                         isActive
-                          ? "bg-muted border-l-2 border-primary pl-[calc(0.5rem-2px)]"
-                          : "border-l-2 border-transparent"
+                          ? "bg-primary/10 border-l-2 border-primary pl-[calc(0.5rem-2px)] text-primary shadow-sm shadow-primary/10"
+                          : "border-l-2 border-transparent hover:border-muted-foreground/30"
                       }
                     >
-                      <item.icon className="size-4" />
+                      <item.icon className={`size-4 ${isActive ? "text-primary" : ""}`} />
                       <span>{item.title}</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>

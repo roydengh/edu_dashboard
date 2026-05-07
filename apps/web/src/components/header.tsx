@@ -16,24 +16,32 @@ export default function Header() {
   if (pathname.startsWith("/teacher/dashboard")) return null;
 
   return (
-    <div>
-      <div className="flex flex-row items-center justify-between px-2 py-1">
-        <nav className="flex gap-4 text-lg">
-          {links.map(({ to, label }) => (
-            <Link
-              key={to}
-              href={to}
-              className={to === "/" ? (pathname === to ? "font-semibold" : "") : pathname.startsWith(to) ? "font-semibold" : ""}
-            >
-              {label}
-            </Link>
-          ))}
+    <div className="glass-strong">
+      <div className="flex flex-row items-center justify-between px-4 py-2">
+        <nav className="flex gap-1">
+          {links.map(({ to, label }) => {
+            const isActive =
+              to === "/" ? pathname === to : pathname.startsWith(to);
+            return (
+              <Link
+                key={to}
+                href={to}
+                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-smooth ${
+                  isActive
+                    ? "bg-primary/10 text-primary"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                }`}
+              >
+                {label}
+              </Link>
+            );
+          })}
         </nav>
         <div className="flex items-center gap-2">
           <ModeToggle />
         </div>
       </div>
-      <hr />
+      <div className="h-px bg-gradient-to-r from-transparent via-border to-transparent" />
     </div>
   );
 }

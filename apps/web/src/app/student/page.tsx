@@ -204,7 +204,7 @@ export default function StudentPage() {
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
           <h1 className="text-xl font-bold">Welcome, {session.username}</h1>
-          <span className="text-sm bg-primary/10 text-primary px-2 py-0.5 rounded-none font-medium">
+          <span className="text-sm bg-primary/10 text-primary px-3 py-1 rounded-lg font-medium">
             Grade {session.grade} · Stream {session.stream} ({streamsData.find((s) => s.key === session.stream)?.name ?? ""})
           </span>
         </div>
@@ -231,7 +231,7 @@ export default function StudentPage() {
                     <input
                       ref={fileInputRef}
                       type="file"
-                      className="block w-full text-sm file:mr-2 file:py-2 file:px-3 file:border-0 file:bg-primary file:text-primary-foreground file:cursor-pointer min-h-[44px]"
+                      className="block w-full text-sm file:mr-3 file:py-2 file:px-4 file:border-0 file:bg-primary file:text-primary-foreground file:cursor-pointer file:rounded-lg file:font-medium min-h-[44px]"
                       onChange={handleFileSelect}
                     />
                     {uploadFile && (
@@ -268,7 +268,7 @@ export default function StudentPage() {
             {index > 0 && <span className="text-muted-foreground mx-1">/</span>}
             <button
               onClick={() => navigateToPathIndex(index)}
-              className="hover:underline text-foreground disabled:opacity-100"
+              className="hover:underline text-foreground disabled:opacity-100 rounded px-1.5 py-0.5 transition-smooth hover:bg-muted/50"
               disabled={index === folderPath.length - 1}
             >
               {item.name}
@@ -280,7 +280,7 @@ export default function StudentPage() {
       {currentFolderId && (
         <button
           onClick={navigateUp}
-          className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-3 min-h-[44px] px-1"
+          className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-3 min-h-[44px] px-2 py-1 rounded-lg transition-smooth hover:bg-muted/50"
         >
           <ArrowLeft className="size-4" /> Back
         </button>
@@ -291,7 +291,7 @@ export default function StudentPage() {
           <button
             key={folder.id}
             onClick={() => navigateToFolder(folder)}
-            className="flex items-center gap-3 p-3 border rounded-none hover:bg-accent/50 hover:border-hover-border transition-colors text-left min-h-[44px] w-full"
+            className="flex items-center gap-3 p-3 border rounded-xl glass-card hover:bg-accent/50 hover:border-hover-border transition-smooth text-left min-h-[44px] w-full"
           >
             <FolderIcon className="size-5 text-amber-500 shrink-0" />
             <div className="flex-1 min-w-0">
@@ -306,19 +306,19 @@ export default function StudentPage() {
           return (
             <div
               key={file.id}
-              className={`flex items-center justify-between p-3 border rounded-none transition-colors ${
+              className={`flex items-center justify-between p-3 border rounded-xl transition-smooth glass-card ${
                 isTeacherUpload
-                  ? "bg-emerald-500/5 border-emerald-500/20 hover:bg-emerald-500/10"
+                  ? "border-emerald-500/20 hover:bg-emerald-500/5"
                   : "hover:bg-accent/50 hover:border-hover-border"
               }`}
             >
               <div className="flex items-center gap-3 flex-1 min-w-0">
-                <FileIcon className={`size-5 shrink-0 ${isTeacherUpload ? "text-emerald-500" : "text-blue-500"}`} />
+                <FileIcon className={`size-5 shrink-0 ${isTeacherUpload ? "text-neon-green" : "text-primary"}`} />
                 <div className="min-w-0">
                   <p className="font-medium truncate">
                     {file.originalName}
                     {isTeacherUpload && (
-                      <span className="ml-2 inline-flex items-center px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-emerald-500/15 text-emerald-600 rounded-sm align-middle">
+                      <span className="ml-2 inline-flex items-center px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-neon-green/15 text-neon-green rounded-md align-middle">
                         Teacher
                       </span>
                     )}
@@ -346,7 +346,7 @@ export default function StudentPage() {
 
         {filteredFolders.length === 0 && files.length === 0 && !loading && (
           <div className="text-center py-12 text-muted-foreground">
-            <FolderIcon className="size-12 mx-auto mb-3 opacity-50" />
+            <FolderIcon className="size-12 mx-auto mb-3 opacity-30" />
             <p className="text-sm">This folder is empty</p>
             {canUpload && (
               <p className="text-xs mt-1">Click "Submit File" to upload your work here.</p>

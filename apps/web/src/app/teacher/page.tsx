@@ -31,10 +31,10 @@ export default function TeacherLoginPage() {
 
   return (
     <div className="flex items-center justify-center min-h-[80vh] px-4">
-      <Card className="w-full max-w-sm">
+      <Card className="w-full max-w-sm animate-slide-up">
         <CardHeader className="text-center">
-          <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-none bg-muted">
-            <Lock className="size-6" />
+          <div className="mx-auto mb-3 flex size-14 items-center justify-center rounded-xl bg-primary/10">
+            <Lock className="size-6 text-primary" />
           </div>
           <CardTitle className="text-xl">Teacher Login</CardTitle>
           <CardDescription>Enter your passcode to access the dashboard</CardDescription>
