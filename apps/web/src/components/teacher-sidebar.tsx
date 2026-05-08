@@ -14,6 +14,7 @@ import {
   SidebarMenuItem,
   SidebarSeparator,
 } from "@my-better-t-app/ui/components/sidebar"
+import { cn } from "@my-better-t-app/ui/lib/utils"
 import {
   FileIcon,
   FolderIcon,
@@ -25,6 +26,15 @@ import {
   LogOut,
   Share2,
 } from "lucide-react"
+
+const navItemColors: Record<string, string> = {
+  "/teacher/dashboard/files": "#3b82f6",
+  "/teacher/dashboard/student-files": "#10b981",
+  "/teacher/dashboard/distribute-files": "#f97316",
+  "/teacher/dashboard/streams": "#8b5cf6",
+  "/teacher/dashboard/announcements": "#f43f5e",
+  "/teacher/dashboard/students": "#06b6d4",
+}
 
 const navItems = [
   { title: "My Files", href: "/teacher/dashboard/files", icon: FileIcon },
@@ -57,20 +67,37 @@ export function TeacherSidebar({ onLogout, onClearAllFiles }: TeacherSidebarProp
             <SidebarMenu>
               {navItems.map((item) => {
                 const isActive = pathname === item.href || pathname.startsWith(item.href + "/")
+                const color = navItemColors[item.href]
+
                 return (
-                  <SidebarMenuItem key={item.href}>
+                  <SidebarMenuItem key={item.href} className="group">
                     <SidebarMenuButton
                       render={<Link href={item.href as any} />}
                       isActive={isActive}
                       tooltip={item.title}
-                      className={
-                        isActive
-                          ? "bg-primary/10 border-l-2 border-primary pl-[calc(0.5rem-2px)] text-primary shadow-sm shadow-primary/10"
-                          : "border-l-2 border-transparent hover:border-muted-foreground/30"
-                      }
+                      className={cn(
+                        "border-l-2 border-transparent pl-[calc(0.5rem-2px)] transition-all duration-200",
+                        "relative overflow-hidden",
+                        "hover:bg-transparent hover:text-[var(--nav-color)]",
+                        "active:bg-transparent active:text-[var(--nav-color)]",
+                        "data-active:bg-transparent data-active:text-[var(--nav-color)]",
+                        "before:absolute before:inset-0 before:z-[-1]",
+                        "before:bg-[var(--nav-color)] before:opacity-0",
+                        "before:origin-left before:scale-x-0",
+                        "before:transition-[transform,opacity] before:duration-200 before:ease-out",
+                        "hover:before:scale-x-100 hover:before:opacity-[0.15]",
+                        "hover:scale-[1.03] active:scale-[1.03]",
+                        isActive && [
+                          "text-[var(--nav-color)]",
+                          "border-[var(--nav-color)]",
+                          "before:scale-x-100 before:opacity-[0.15]",
+                          "scale-[1.03]",
+                        ]
+                      )}
+                      style={{ "--nav-color": color } as React.CSSProperties}
                     >
-                      <item.icon className={`size-4 ${isActive ? "text-primary" : ""}`} />
-                      <span>{item.title}</span>
+                      <item.icon className="size-4 transition-colors duration-200" />
+                      <span className="transition-colors duration-200">{item.title}</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 )
