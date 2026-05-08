@@ -25,9 +25,11 @@ import {
   Trash2,
   LogOut,
   Share2,
+  LayoutDashboard,
 } from "lucide-react"
 
 const navItemColors: Record<string, string> = {
+  "/teacher/dashboard": "#6366f1",
   "/teacher/dashboard/files": "#3b82f6",
   "/teacher/dashboard/student-files": "#10b981",
   "/teacher/dashboard/distribute-files": "#f97316",
@@ -37,6 +39,7 @@ const navItemColors: Record<string, string> = {
 }
 
 const navItems = [
+  { title: "Overview", href: "/teacher/dashboard", icon: LayoutDashboard },
   { title: "My Files", href: "/teacher/dashboard/files", icon: FileIcon },
   { title: "Student Files", href: "/teacher/dashboard/student-files", icon: FolderIcon },
   { title: "Distribute Files", href: "/teacher/dashboard/distribute-files", icon: Share2 },
