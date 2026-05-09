@@ -269,11 +269,11 @@ export default function AnnouncementsPage() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-2">
                         <Icon className={`size-4 ${config.color}`} />
-                        <span className={`text-xs font-medium px-2 py-0.5 rounded-none ${config.color} ${config.bgColor}`}>
+                        <span className={`text-xs font-medium px-2 py-0.5 rounded-[100px] ${config.color} ${config.bgColor}`}>
                           {config.label}
                         </span>
                         {archiveView === "archived" && (
-                          <span className="text-xs font-medium px-2 py-0.5 rounded-none bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300">
+                          <span className="text-xs font-medium px-2 py-0.5 rounded-[100px] bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300">
                             Archived
                           </span>
                         )}
@@ -369,7 +369,7 @@ export default function AnnouncementsPage() {
                 placeholder="Enter announcement content"
                 rows={4}
                 maxLength={1000}
-                className="flex min-h-[100px] w-full rounded-none border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex min-h-[100px] w-full rounded-lg border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
               />
             </div>
             <div className="grid gap-1.5">
@@ -389,7 +389,7 @@ export default function AnnouncementsPage() {
                   id="announcement-grade"
                   value={announcementForm.targetGrade || ""}
                   onChange={(e) => setAnnouncementForm({ ...announcementForm, targetGrade: e.target.value || null })}
-                  className="flex h-10 w-full rounded-none border border-input bg-background px-3 py-2 text-sm"
+                  className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
                 >
                   <option value="">All Grades</option>
                   <option value="10">Grade 10</option>
@@ -403,7 +403,7 @@ export default function AnnouncementsPage() {
                   id="announcement-priority"
                   value={announcementForm.priority}
                   onChange={(e) => setAnnouncementForm({ ...announcementForm, priority: e.target.value as "normal" | "urgent" | "critical" })}
-                  className="flex h-10 w-full rounded-none border border-input bg-background px-3 py-2 text-sm"
+                  className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
                 >
                   <option value="normal">Normal</option>
                   <option value="urgent">Urgent</option>

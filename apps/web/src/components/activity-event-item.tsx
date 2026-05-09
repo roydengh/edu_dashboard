@@ -209,7 +209,7 @@ export function ActivityEventItem({ activity }: ActivityEventItemProps) {
   const colorClass = getEventColor(activity.eventType);
 
   return (
-    <div className="flex items-start gap-3 p-3 rounded-none border hover:bg-accent/50 transition-colors">
+    <div className="flex items-start gap-3 p-3 rounded-xl border border-hairline-soft hover:bg-surface-soft transition-colors">
       <div className={`flex items-center justify-center w-10 h-10 rounded-full shrink-0 ${colorClass}`}>
         <Icon className="size-5" />
       </div>

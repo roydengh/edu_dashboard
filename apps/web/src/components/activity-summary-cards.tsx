@@ -48,32 +48,32 @@ export function ActivitySummaryCards({ summary }: ActivitySummaryCardsProps) {
       title: "Submissions Today",
       value: summary.submissions.today,
       icon: Upload,
-      color: "text-green-500",
-      bgColor: "bg-green-50 dark:bg-green-950/20",
+      color: "text-success",
+      bgColor: "bg-success/10",
       trend: summary.submissions.week > 0 ? `+${summary.submissions.week} this week` : "No activity",
     },
     {
       title: "Downloads Today",
       value: summary.downloads.today,
       icon: Download,
-      color: "text-blue-500",
-      bgColor: "bg-blue-50 dark:bg-blue-950/20",
+      color: "text-primary",
+      bgColor: "bg-primary/10",
       trend: summary.downloads.week > 0 ? `+${summary.downloads.week} this week` : "No activity",
     },
     {
       title: "Active Students",
       value: summary.activeStudentsToday,
       icon: Users,
-      color: "text-purple-500",
-      bgColor: "bg-purple-50 dark:bg-purple-950/20",
+      color: "text-[#a121ce]",
+      bgColor: "bg-[#a121ce]/10",
       trend: "Today",
     },
     {
       title: "Total Activities",
       value: summary.totalActivities,
       icon: Activity,
-      color: "text-amber-500",
-      bgColor: "bg-amber-50 dark:bg-amber-950/20",
+      color: "text-attention",
+      bgColor: "bg-attention/10",
       trend: "All time",
     },
   ];
@@ -86,13 +86,13 @@ export function ActivitySummaryCards({ summary }: ActivitySummaryCardsProps) {
           <Card key={card.title}>
             <CardContent className="p-6">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium text-muted-foreground">{card.title}</span>
+                <span className="text-sm font-medium text-muted-foreground tracking-[-0.14px]">{card.title}</span>
                 <div className={`flex items-center justify-center w-8 h-8 rounded-full ${card.bgColor}`}>
                   <Icon className={`size-4 ${card.color}`} />
                 </div>
               </div>
-              <div className="text-2xl font-bold">{card.value}</div>
-              <div className="text-xs text-muted-foreground mt-1">{card.trend}</div>
+              <div className="text-2xl font-semibold tracking-tight">{card.value}</div>
+              <div className="text-xs text-muted-foreground mt-1 tracking-[-0.14px]">{card.trend}</div>
             </CardContent>
           </Card>
         );

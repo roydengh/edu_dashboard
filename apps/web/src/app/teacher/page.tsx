@@ -33,7 +33,7 @@ export default function TeacherLoginPage() {
     <div className="flex items-center justify-center min-h-[80vh] px-4">
       <Card className="w-full max-w-sm animate-slide-up">
         <CardHeader className="text-center">
-          <div className="mx-auto mb-3 flex size-14 items-center justify-center rounded-xl bg-primary/10">
+          <div className="mx-auto mb-3 flex size-14 items-center justify-center rounded-2xl bg-primary/10">
             <Lock className="size-6 text-primary" />
           </div>
           <CardTitle className="text-xl">Teacher Login</CardTitle>
@@ -66,7 +66,7 @@ export default function TeacherLoginPage() {
             </div>
           </CardContent>
           <CardFooter>
-            <Button type="submit" className="w-full min-h-[44px]" disabled={loading || passcode.length < 4}>
+            <Button variant="ink-button" type="submit" className="w-full min-h-[44px]" disabled={loading || passcode.length < 4}>
               {loading ? "Signing in..." : "Sign In"}
             </Button>
           </CardFooter>

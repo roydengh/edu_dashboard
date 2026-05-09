@@ -107,10 +107,10 @@ export function ActivityFilters({
               <button
                 key={type.value}
                 onClick={() => toggleEventType(type.value)}
-                className={`px-2 py-1 text-xs rounded-none border transition-colors ${
+                className={`px-2.5 py-1 text-xs rounded-[100px] font-bold tracking-[-0.14px] border transition-colors ${
                   filters.eventTypes?.includes(type.value)
                     ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-background hover:bg-accent"
+                    : "bg-background hover:bg-surface-soft border-hairline-soft"
                 }`}
               >
                 {type.label}
@@ -126,10 +126,10 @@ export function ActivityFilters({
               <button
                 key={role.value}
                 onClick={() => toggleUserRole(role.value)}
-                className={`px-2 py-1 text-xs rounded-none border transition-colors ${
+                className={`px-2.5 py-1 text-xs rounded-[100px] font-bold tracking-[-0.14px] border transition-colors ${
                   filters.userRoles?.includes(role.value)
                     ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-background hover:bg-accent"
+                    : "bg-background hover:bg-surface-soft border-hairline-soft"
                 }`}
               >
                 {role.label}
@@ -145,10 +145,10 @@ export function ActivityFilters({
               <button
                 key={grade}
                 onClick={() => toggleGrade(grade)}
-                className={`px-2 py-1 text-xs rounded-none border transition-colors ${
+                className={`px-2.5 py-1 text-xs rounded-[100px] font-bold tracking-[-0.14px] border transition-colors ${
                   filters.grades?.includes(grade)
                     ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-background hover:bg-accent"
+                    : "bg-background hover:bg-surface-soft border-hairline-soft"
                 }`}
               >
                 Grade {grade}
@@ -164,10 +164,10 @@ export function ActivityFilters({
               <button
                 key={stream}
                 onClick={() => toggleStream(stream)}
-                className={`px-2 py-1 text-xs rounded-none border transition-colors ${
+                className={`px-2.5 py-1 text-xs rounded-[100px] font-bold tracking-[-0.14px] border transition-colors ${
                   filters.streams?.includes(stream)
                     ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-background hover:bg-accent"
+                    : "bg-background hover:bg-surface-soft border-hairline-soft"
                 }`}
               >
                 Stream {stream}

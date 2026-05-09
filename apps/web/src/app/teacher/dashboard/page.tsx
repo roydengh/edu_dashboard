@@ -37,23 +37,23 @@ export default function DashboardLanding() {
 
   const statCards: StatCard[] = [
     { label: "Files", value: stats.teacherFiles, sublabel: `${stats.teacherFolders} folders`, color: "text-primary", iconBg: "bg-primary/10" },
-    { label: "Students", value: stats.totalStudents, color: "text-neon-cyan", iconBg: "bg-neon-cyan/10" },
-    { label: "Streams", value: stats.totalStreams, color: "text-neon-purple", iconBg: "bg-neon-purple/10" },
-    { label: "Announcements", value: stats.activeAnnouncements, sublabel: "active", color: "text-neon-green", iconBg: "bg-neon-green/10" },
+    { label: "Students", value: stats.totalStudents, color: "text-primary", iconBg: "bg-primary/10" },
+    { label: "Streams", value: stats.totalStreams, color: "text-[#a121ce]", iconBg: "bg-[#a121ce]/10" },
+    { label: "Announcements", value: stats.activeAnnouncements, sublabel: "active", color: "text-success", iconBg: "bg-success/10" },
   ]
 
   return (
     <div>
       <div className="mb-6">
-        <h2 className="text-2xl font-bold tracking-tight">Dashboard Overview</h2>
-        <p className="text-muted-foreground mt-1 text-sm">Your workspace at a glance</p>
+        <h2 className="text-2xl font-semibold tracking-tight">Dashboard Overview</h2>
+        <p className="text-muted-foreground mt-1 text-sm tracking-[-0.14px]">Your workspace at a glance</p>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {statCards.map((card, i) => (
           <div
             key={card.label}
-            className="glass-card rounded-xl p-5 transition-smooth hover:scale-[1.02] animate-slide-up"
+            className="glass-card rounded-2xl p-5 transition-smooth hover:scale-[1.02] animate-slide-up"
             style={{ animationDelay: `${i * 0.08}s` }}
           >
             <div className={`inline-flex size-8 items-center justify-center rounded-lg ${card.iconBg} mb-3`}>
@@ -61,10 +61,10 @@ export default function DashboardLanding() {
                 {String(card.value).charAt(0)}
               </span>
             </div>
-            <p className="text-2xl font-bold tracking-tight">{card.value}</p>
-            <p className="text-xs text-muted-foreground mt-1">{card.label}</p>
+            <p className="text-2xl font-semibold tracking-tight">{card.value}</p>
+            <p className="text-xs text-muted-foreground mt-1 tracking-[-0.14px]">{card.label}</p>
             {card.sublabel && (
-              <p className="text-xs text-muted-foreground/70 mt-0.5">{card.sublabel}</p>
+              <p className="text-xs text-muted-foreground/70 mt-0.5 tracking-[-0.14px]">{card.sublabel}</p>
             )}
           </div>
         ))}

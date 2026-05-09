@@ -40,7 +40,7 @@ export default function StudentLoginPage() {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-2">
-            <GraduationCap className="size-10 text-rose-400" />
+            <GraduationCap className="size-10 text-primary" />
           </div>
           <CardTitle className="text-2xl">Student Login</CardTitle>
           <CardDescription>Enter your username or student number</CardDescription>

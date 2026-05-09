@@ -313,11 +313,11 @@ export default function StudentFilesPage() {
       {!selectedGrade ? (
         <>
           <div className="flex items-center gap-4 flex-wrap mb-6">
-            <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 border rounded-none">
+            <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 border rounded-xl">
               <Users className="size-4 text-muted-foreground" />
               <span className="text-sm"><span className="font-semibold">{totalStudents}</span> students</span>
             </div>
-            <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 border rounded-none">
+            <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 border rounded-xl">
               <GraduationCap className="size-4 text-muted-foreground" />
               <span className="text-sm"><span className="font-semibold">{totalStreams}</span> streams across 3 grades</span>
             </div>
@@ -333,7 +333,7 @@ export default function StudentFilesPage() {
                         <GraduationCap className="size-5 text-rose-400" />
                         Grade {g.grade}
                       </CardTitle>
-                      <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-none">
+                      <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-[100px]">
                         {g.streamCount} stream{g.streamCount !== 1 ? "s" : ""}
                       </span>
                     </div>
@@ -407,8 +407,8 @@ export default function StudentFilesPage() {
                             Stream {s.key} — {s.name}
                           </CardTitle>
                           {streamStat && (
-                            <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-none">
-                              {streamStat.studentCount} students
+<span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-[100px]">
+                               {streamStat.studentCount} students
                             </span>
                           )}
                         </div>
@@ -510,21 +510,21 @@ export default function StudentFilesPage() {
             {filteredFolders.map((folder) => (
               <div
                 key={folder.id}
-                className="flex items-center justify-between p-3 border rounded-none hover:bg-accent/50 hover:border-hover-border transition-colors"
-              >
-                <button
-                  onClick={() => navigateToFolder(folder)}
-                  className="flex items-center gap-3 flex-1 text-left min-h-[44px]"
-                >
-                  <FolderIcon className="size-5 text-amber-500 shrink-0" />
-                  <span className="font-medium">{folder.name}</span>
-                </button>
-                <div className="flex items-center gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => {
-                      setRenameTarget({ id: folder.id, name: folder.name, type: "folder" });
+className="flex items-center justify-between p-3 border rounded-xl hover:bg-accent/50 hover:border-hover-border transition-colors"
+               >
+                 <button
+                   onClick={() => navigateToFolder(folder)}
+                   className="flex items-center gap-3 flex-1 text-left min-h-[44px]"
+                 >
+                   <FolderIcon className="size-5 text-amber-500 shrink-0" />
+                   <span className="font-medium">{folder.name}</span>
+                 </button>
+                 <div className="flex items-center gap-1">
+                   <Button
+                     variant="ghost"
+                     size="icon-sm"
+                     onClick={() => {
+                       setRenameTarget({ id: folder.id, name: folder.name, type: "folder" });
                       setRenameValue(folder.name);
                       setRenameOpen(true);
                     }}
@@ -549,7 +549,7 @@ export default function StudentFilesPage() {
               return (
                 <div
                   key={file.id}
-                  className={`flex items-center justify-between p-3 border rounded-none transition-colors ${
+                  className={`flex items-center justify-between p-3 border rounded-xl transition-colors ${
                     isTeacherUpload
                       ? "bg-emerald-500/5 border-emerald-500/20 hover:bg-emerald-500/10"
                       : "hover:bg-accent/50 hover:border-hover-border"

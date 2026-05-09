@@ -55,7 +55,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           onClearAllFiles={handleClearAllFiles}
         />
         <SidebarInset>
-          <header className="flex h-10 items-center gap-3 border-b px-4">
+          <header className="flex h-12 items-center gap-3 border-b border-hairline-soft px-4">
             <SidebarTrigger />
             <DashboardBreadcrumb />
           </header>

@@ -17,7 +17,7 @@ export default function Header() {
 
   return (
     <div className="glass-strong">
-      <div className="flex flex-row items-center justify-between px-4 py-2">
+      <div className="flex flex-row items-center justify-between px-6 py-2.5">
         <nav className="flex gap-1">
           {links.map(({ to, label }) => {
             const isActive =
@@ -26,10 +26,10 @@ export default function Header() {
               <Link
                 key={to}
                 href={to}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-smooth ${
+                className={`px-4 py-1.5 rounded-[100px] text-sm font-bold tracking-[-0.14px] transition-smooth ${
                   isActive
-                    ? "bg-primary/10 text-primary"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-steel hover:text-ink-deep hover:bg-surface-soft"
                 }`}
               >
                 {label}
@@ -41,7 +41,7 @@ export default function Header() {
           <ModeToggle />
         </div>
       </div>
-      <div className="h-px bg-gradient-to-r from-transparent via-border to-transparent" />
+      <div className="h-px bg-gradient-to-r from-transparent via-hairline-soft to-transparent" />
     </div>
   );
 }

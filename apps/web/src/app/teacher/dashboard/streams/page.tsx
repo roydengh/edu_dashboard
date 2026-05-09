@@ -325,7 +325,7 @@ export default function StreamsPage() {
                       setCreateStreamsGrade(e.target.value);
                       setSelectedStreamKeys(new Set());
                     }}
-                    className="flex h-10 w-full rounded-none border border-input bg-background px-3 py-2 text-sm"
+                    className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
                   >
                     <option value="">Select grade...</option>
                     <option value="10">Grade 10</option>
@@ -336,7 +336,7 @@ export default function StreamsPage() {
                 {createStreamsGrade && (
                   <div className="grid gap-1.5">
                     <Label>Streams to Create</Label>
-                    <div className="space-y-1 border rounded-none p-2">
+                    <div className="space-y-1 border rounded-xl p-2">
                       {STREAM_KEYS.map((key) => {
                         const mapping = STREAM_MAPPINGS[key];
                         const alreadyExists = existingKeys.has(key);
@@ -405,7 +405,7 @@ export default function StreamsPage() {
                     id="stream-grade"
                     value={newStreamGrade}
                     onChange={(e) => setNewStreamGrade(e.target.value)}
-                    className="flex h-10 w-full rounded-none border border-input bg-background px-3 py-2 text-sm"
+                    className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
                   >
                     <option value="10">Grade 10</option>
                     <option value="11">Grade 11</option>
@@ -436,7 +436,7 @@ export default function StreamsPage() {
                     id="stream-icon"
                     value={newStreamIcon}
                     onChange={(e) => setNewStreamIcon(e.target.value)}
-                    className="flex h-10 w-full rounded-none border border-input bg-background px-3 py-2 text-sm"
+                    className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
                   >
                     {AVAILABLE_ICONS.map((icon) => (
                       <option key={icon} value={icon}>{icon}</option>
@@ -538,7 +538,7 @@ export default function StreamsPage() {
                             {stream.subjects.map((subject) => (
                               <span
                                 key={subject}
-                                className="inline-flex items-center gap-1 px-2 py-1 text-xs bg-primary/10 text-primary rounded-none"
+                                className="inline-flex items-center gap-1 px-2 py-1 text-xs bg-primary/10 text-primary rounded-[100px]"
                               >
                                 {subject}
                                 <button
@@ -554,7 +554,7 @@ export default function StreamsPage() {
                             )}
                           </div>
                           {addSubjectStreamId === stream.id ? (
-                            <div className="border rounded-none p-3 space-y-3">
+                            <div className="border rounded-xl p-3 space-y-3">
                               <div className="flex items-center justify-between">
                                 <span className="text-sm font-medium">Select Subjects to Add</span>
                                 <div className="flex gap-1">
@@ -581,7 +581,7 @@ export default function StreamsPage() {
                                   </Button>
                                 </div>
                               </div>
-                              <div className="max-h-48 overflow-y-auto space-y-1 border rounded-none p-2">
+                              <div className="max-h-48 overflow-y-auto space-y-1 border rounded-xl p-2">
                                 {availableSubjects.length === 0 ? (
                                   <p className="text-xs text-muted-foreground text-center py-2">All subjects already assigned</p>
                                 ) : (
@@ -691,7 +691,7 @@ export default function StreamsPage() {
                       key={icon}
                       type="button"
                       onClick={() => setEditStreamIcon(icon)}
-                      className={`flex flex-col items-center gap-1 p-2 border rounded-none text-xs transition-colors ${editStreamIcon === icon ? "border-primary bg-primary/10" : "border-input hover:bg-accent"}`}
+                      className={`flex flex-col items-center gap-1 p-2 border rounded-xl text-xs transition-colors ${editStreamIcon === icon ? "border-primary bg-primary/10" : "border-input hover:bg-accent"}`}
                     >
                       {IconComp && <IconComp className="size-4" />}
                       <span>{icon}</span>
@@ -741,7 +741,7 @@ export default function StreamsPage() {
                   setSourceStreamId(e.target.value);
                   setSelectedTargetStreamIds(new Set());
                 }}
-                className="flex h-10 w-full rounded-none border border-input bg-background px-3 py-2 text-sm"
+                className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
               >
                 <option value="">Select source stream...</option>
                 {streamsData.map((s) => (
@@ -769,7 +769,7 @@ export default function StreamsPage() {
                     Select All
                   </Button>
                 </div>
-                <div className="space-y-1 max-h-52 overflow-y-auto border rounded-none p-2">
+                <div className="space-y-1 max-h-52 overflow-y-auto border rounded-xl p-2">
                   {streamsData
                     .filter((s) => s.id !== sourceStreamId)
                     .map((s) => (
@@ -854,7 +854,7 @@ export default function StreamsPage() {
                 id="duplicate-grade"
                 value={duplicateTargetGrade}
                 onChange={(e) => setDuplicateTargetGrade(e.target.value)}
-                className="flex h-10 w-full rounded-none border border-input bg-background px-3 py-2 text-sm"
+                className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
               >
                 <option value="">Select grade...</option>
                 <option value="10" disabled={duplicateStreamData?.grade === "10"}>Grade 10</option>

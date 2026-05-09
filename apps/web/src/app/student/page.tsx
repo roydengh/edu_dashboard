@@ -204,7 +204,7 @@ export default function StudentPage() {
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
           <h1 className="text-xl font-bold">Welcome, {session.username}</h1>
-          <span className="text-sm bg-primary/10 text-primary px-3 py-1 rounded-lg font-medium">
+          <span className="text-sm bg-primary/10 text-primary px-3 py-1 rounded-[100px] font-bold tracking-[-0.14px]">
             Grade {session.grade} · Stream {session.stream} ({streamsData.find((s) => s.key === session.stream)?.name ?? ""})
           </span>
         </div>
@@ -291,7 +291,7 @@ export default function StudentPage() {
           <button
             key={folder.id}
             onClick={() => navigateToFolder(folder)}
-            className="flex items-center gap-3 p-3 border rounded-xl glass-card hover:bg-accent/50 hover:border-hover-border transition-smooth text-left min-h-[44px] w-full"
+             className="flex items-center gap-3 p-3 border rounded-2xl glass-card hover:bg-accent/50 hover:border-hover-border transition-smooth text-left min-h-[44px] w-full"
           >
             <FolderIcon className="size-5 text-amber-500 shrink-0" />
             <div className="flex-1 min-w-0">
@@ -306,19 +306,19 @@ export default function StudentPage() {
           return (
             <div
               key={file.id}
-              className={`flex items-center justify-between p-3 border rounded-xl transition-smooth glass-card ${
+              className={`flex items-center justify-between p-3 border rounded-2xl transition-smooth glass-card ${
                 isTeacherUpload
                   ? "border-emerald-500/20 hover:bg-emerald-500/5"
                   : "hover:bg-accent/50 hover:border-hover-border"
               }`}
             >
               <div className="flex items-center gap-3 flex-1 min-w-0">
-                <FileIcon className={`size-5 shrink-0 ${isTeacherUpload ? "text-neon-green" : "text-primary"}`} />
+                <FileIcon className={`size-5 shrink-0 ${isTeacherUpload ? "text-success" : "text-primary"}`} />
                 <div className="min-w-0">
                   <p className="font-medium truncate">
                     {file.originalName}
                     {isTeacherUpload && (
-                      <span className="ml-2 inline-flex items-center px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-neon-green/15 text-neon-green rounded-md align-middle">
+                      <span className="ml-2 inline-flex items-center px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-success/15 text-success rounded-[100px] align-middle">
                         Teacher
                       </span>
                     )}

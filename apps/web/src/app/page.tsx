@@ -6,8 +6,8 @@ export default function Home() {
   return (
     <div className="flex flex-col items-center justify-center min-h-[80vh] px-4">
       <div className="text-center mb-10 animate-slide-up">
-        <h1 className="text-4xl font-bold tracking-tight mb-2">School Dashboard</h1>
-        <p className="text-muted-foreground text-sm">Choose your role to continue</p>
+        <h1 className="text-4xl font-semibold tracking-tight mb-2">School Dashboard</h1>
+        <p className="text-muted-foreground text-sm tracking-[-0.14px]">Choose your role to continue</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full max-w-lg">
@@ -15,15 +15,15 @@ export default function Home() {
           <Card className="h-full transition-smooth hover:scale-[1.02] hover:shadow-lg hover:shadow-primary/5 cursor-pointer min-h-[200px] hover:outline-2 hover:outline-primary/30">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg">
-                <div className="flex size-8 items-center justify-center rounded-lg bg-neon-cyan/10">
-                  <GraduationCap className="size-5 text-neon-cyan" />
+                <div className="flex size-8 items-center justify-center rounded-full bg-primary/10">
+                  <GraduationCap className="size-5 text-primary" />
                 </div>
                 Student
               </CardTitle>
               <CardDescription>Browse & submit files</CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground tracking-[-0.14px]">
                 View folders, download files, and upload submissions.
               </p>
             </CardContent>
@@ -34,7 +34,7 @@ export default function Home() {
           <Card className="h-full transition-smooth hover:scale-[1.02] hover:shadow-lg hover:shadow-primary/5 cursor-pointer min-h-[200px] hover:outline-2 hover:outline-primary/30">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg">
-                <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10">
+                <div className="flex size-8 items-center justify-center rounded-full bg-primary/10">
                   <BookOpen className="size-5 text-primary" />
                 </div>
                 Teacher
@@ -42,7 +42,7 @@ export default function Home() {
               <CardDescription>Manage files & folders</CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground tracking-[-0.14px]">
                 Full dashboard with CRUD operations and submission tracking.
               </p>
             </CardContent>

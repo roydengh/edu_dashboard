@@ -29,13 +29,13 @@ import {
 } from "lucide-react"
 
 const navItemColors: Record<string, string> = {
-  "/teacher/dashboard": "#6366f1",
-  "/teacher/dashboard/files": "#3b82f6",
-  "/teacher/dashboard/student-files": "#10b981",
-  "/teacher/dashboard/distribute-files": "#f97316",
-  "/teacher/dashboard/streams": "#8b5cf6",
-  "/teacher/dashboard/announcements": "#f43f5e",
-  "/teacher/dashboard/students": "#06b6d4",
+  "/teacher/dashboard": "#0064e0",
+  "/teacher/dashboard/files": "#0064e0",
+  "/teacher/dashboard/student-files": "#31a24c",
+  "/teacher/dashboard/distribute-files": "#f2a918",
+  "/teacher/dashboard/streams": "#a121ce",
+  "/teacher/dashboard/announcements": "#e41e3f",
+  "/teacher/dashboard/students": "#1876f2",
 }
 
 const navItems = [
@@ -59,7 +59,7 @@ export function TeacherSidebar({ onLogout, onClearAllFiles }: TeacherSidebarProp
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="p-3 group-data-[collapsible=icon]:p-2">
-        <h2 className="text-sm font-semibold tracking-tight group-data-[collapsible=icon]:hidden">
+        <h2 className="text-sm font-bold tracking-[-0.14px] group-data-[collapsible=icon]:hidden">
           Teacher Dashboard
         </h2>
       </SidebarHeader>
@@ -88,19 +88,19 @@ export function TeacherSidebar({ onLogout, onClearAllFiles }: TeacherSidebarProp
                         "before:bg-[var(--nav-color)] before:opacity-0",
                         "before:origin-left before:scale-x-0",
                         "before:transition-[transform,opacity] before:duration-200 before:ease-out",
-                        "hover:before:scale-x-100 hover:before:opacity-[0.15]",
+                        "hover:before:scale-x-100 hover:before:opacity-[0.10]",
                         "hover:scale-[1.03] active:scale-[1.03]",
                         isActive && [
                           "text-[var(--nav-color)]",
                           "border-[var(--nav-color)]",
-                          "before:scale-x-100 before:opacity-[0.15]",
+                          "before:scale-x-100 before:opacity-[0.10]",
                           "scale-[1.03]",
                         ]
                       )}
                       style={{ "--nav-color": color } as React.CSSProperties}
                     >
                       <item.icon className="size-4 transition-colors duration-200" />
-                      <span className="transition-colors duration-200">{item.title}</span>
+                      <span className="text-sm font-medium tracking-[-0.14px] transition-colors duration-200">{item.title}</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 )
@@ -114,7 +114,7 @@ export function TeacherSidebar({ onLogout, onClearAllFiles }: TeacherSidebarProp
           <SidebarMenuItem>
             <SidebarMenuButton tooltip="Activity Feed" render={<Link href={"/teacher/activity" as any} />}>
               <Activity className="size-4" />
-              <span>Activity Feed</span>
+              <span className="text-sm font-medium tracking-[-0.14px]">Activity Feed</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarSeparator />
@@ -125,7 +125,7 @@ export function TeacherSidebar({ onLogout, onClearAllFiles }: TeacherSidebarProp
               className="text-destructive hover:text-destructive hover:bg-destructive/10"
             >
               <Trash2 className="size-4" />
-              <span>Clear All Files</span>
+              <span className="text-sm font-medium tracking-[-0.14px]">Clear All Files</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
@@ -135,7 +135,7 @@ export function TeacherSidebar({ onLogout, onClearAllFiles }: TeacherSidebarProp
               className="text-muted-foreground"
             >
               <LogOut className="size-4" />
-              <span>Logout</span>
+              <span className="text-sm font-medium tracking-[-0.14px]">Logout</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

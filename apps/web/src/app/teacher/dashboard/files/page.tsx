@@ -362,7 +362,7 @@ export default function TeacherFilesPage() {
         {folders.map((folder) => (
           <div
             key={folder.id}
-            className="flex items-center justify-between p-3 border rounded-none hover:bg-accent/50 hover:border-hover-border transition-colors"
+            className="flex items-center justify-between p-3 border rounded-xl hover:bg-accent/50 hover:border-hover-border transition-colors"
           >
             <button
               onClick={() => navigateToFolder(folder)}
@@ -405,7 +405,7 @@ export default function TeacherFilesPage() {
         {files.map((file) => (
           <div
             key={file.id}
-            className="flex items-center justify-between p-3 border rounded-none hover:bg-accent/50 hover:border-hover-border transition-colors"
+            className="flex items-center justify-between p-3 border rounded-xl hover:bg-accent/50 hover:border-hover-border transition-colors"
           >
             <div className="flex items-center gap-3 flex-1 min-w-0">
               <FileIcon className="size-5 text-blue-500 shrink-0" />
@@ -421,7 +421,7 @@ export default function TeacherFilesPage() {
                 {parseTags(file.tags).length > 0 && (
                   <div className="flex items-center gap-1 mt-1 flex-wrap">
                     {parseTags(file.tags).map((tag) => (
-                      <span key={tag} className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-xs bg-primary/10 text-primary rounded-none">
+                      <span key={tag} className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-xs bg-primary/10 text-primary rounded-[100px]">
                         <Tag className="size-2.5" />{tag}
                       </span>
                     ))}

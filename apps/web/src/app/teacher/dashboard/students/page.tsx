@@ -336,7 +336,7 @@ export default function StudentsPage() {
                     id="student-grade"
                     value={newStudentForm.grade}
                     onChange={(e) => setNewStudentForm({ ...newStudentForm, grade: e.target.value, stream: "" })}
-                    className="flex h-10 w-full rounded-none border border-input bg-background px-3 py-2 text-sm"
+                    className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
                   >
                     <option value="10">Grade 10</option>
                     <option value="11">Grade 11</option>
@@ -349,7 +349,7 @@ export default function StudentsPage() {
                     id="student-stream"
                     value={newStudentForm.stream}
                     onChange={(e) => setNewStudentForm({ ...newStudentForm, stream: e.target.value })}
-                    className="flex h-10 w-full rounded-none border border-input bg-background px-3 py-2 text-sm"
+                    className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
                   >
                     <option value="">Select stream...</option>
                     {streamsData.filter((s) => s.grade === newStudentForm.grade).map((s) => (
@@ -388,7 +388,7 @@ export default function StudentsPage() {
       </div>
 
       {studentImportResult && (
-        <div className="mb-4 p-3 border rounded-none text-sm">
+        <div className="mb-4 p-3 border rounded-xl text-sm">
           <p className="font-medium">Import Results:</p>
           <p className="text-muted-foreground">
             Imported: {studentImportResult.imported} | Skipped (duplicates): {studentImportResult.skipped}
@@ -416,7 +416,7 @@ export default function StudentsPage() {
             setStudentFilterGrade(e.target.value);
             setStudentFilterStream("");
           }}
-          className="flex h-10 rounded-none border border-input bg-background px-3 py-2 text-sm"
+          className="flex h-10 rounded-lg border border-input bg-background px-3 py-2 text-sm"
         >
           <option value="">All Grades</option>
           <option value="10">Grade 10</option>
@@ -426,7 +426,7 @@ export default function StudentsPage() {
         <select
           value={studentFilterStream}
           onChange={(e) => setStudentFilterStream(e.target.value)}
-          className="flex h-10 rounded-none border border-input bg-background px-3 py-2 text-sm"
+          className="flex h-10 rounded-lg border border-input bg-background px-3 py-2 text-sm"
         >
           <option value="">All Streams</option>
           {streamsData
@@ -450,7 +450,7 @@ export default function StudentsPage() {
         </div>
       ) : (
         <>
-          <div className="flex items-center gap-2 mb-3 p-2 bg-muted rounded-none">
+          <div className="flex items-center gap-2 mb-3 p-2 bg-muted rounded-xl">
             <input
               type="checkbox"
               checked={selectAllMode}
@@ -470,7 +470,7 @@ export default function StudentsPage() {
             {studentsData.map((student) => (
               <div
                 key={student.id}
-                className="flex items-center justify-between p-3 border rounded-none hover:bg-accent/50 transition-colors"
+                className="flex items-center justify-between p-3 border rounded-xl hover:bg-accent/50 transition-colors"
               >
                 <div className="flex items-center gap-3 flex-1 min-w-0">
                   <input
@@ -524,7 +524,7 @@ export default function StudentsPage() {
               <select
                 value={editStudentForm.grade}
                 onChange={(e) => setEditStudentForm({ grade: e.target.value, stream: "" })}
-                className="flex h-10 w-full rounded-none border border-input bg-background px-3 py-2 text-sm"
+                className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
               >
                 <option value="10">Grade 10</option>
                 <option value="11">Grade 11</option>
@@ -536,7 +536,7 @@ export default function StudentsPage() {
               <select
                 value={editStudentForm.stream}
                 onChange={(e) => setEditStudentForm({ ...editStudentForm, stream: e.target.value })}
-                className="flex h-10 w-full rounded-none border border-input bg-background px-3 py-2 text-sm"
+                className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
               >
                 <option value="">Select stream...</option>
                 {streamsData
@@ -612,7 +612,7 @@ export default function StudentsPage() {
                     setDeleteAllTargetGrade(e.target.value);
                     setDeleteConfirmation("");
                   }}
-                  className="flex h-10 w-full rounded-none border border-input bg-background px-3 py-2 text-sm"
+                  className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
                 >
                   <option value="">Select grade...</option>
                   <option value="10">Grade 10</option>
@@ -632,7 +632,7 @@ export default function StudentsPage() {
                       setDeleteAllTargetStream("");
                       setDeleteConfirmation("");
                     }}
-                    className="flex h-10 w-full rounded-none border border-input bg-background px-3 py-2 text-sm"
+                    className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
                   >
                     <option value="">Select grade...</option>
                     <option value="10">Grade 10</option>
@@ -649,7 +649,7 @@ export default function StudentsPage() {
                       setDeleteAllTargetStream(e.target.value);
                       setDeleteConfirmation("");
                     }}
-                    className="flex h-10 w-full rounded-none border border-input bg-background px-3 py-2 text-sm"
+                    className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
                   >
                     <option value="">Select stream...</option>
                     {streamsData
@@ -665,7 +665,7 @@ export default function StudentsPage() {
             )}
             {(deleteAllTargetGrade || (deleteAllMode === "stream" && deleteAllTargetStream)) && (
               <>
-                <div className="p-3 bg-destructive/10 border border-destructive rounded-none">
+                <div className="p-3 bg-destructive/10 border border-destructive rounded-xl">
                   <p className="font-medium text-destructive">
                     {getTotalStudentsToDelete()} student{getTotalStudentsToDelete() !== 1 ? "s" : ""} will be deleted
                   </p>
