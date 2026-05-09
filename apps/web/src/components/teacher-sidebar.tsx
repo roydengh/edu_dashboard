@@ -69,7 +69,7 @@ export function TeacherSidebar({ onLogout, onClearAllFiles }: TeacherSidebarProp
           <SidebarGroupContent>
             <SidebarMenu>
               {navItems.map((item) => {
-                const isActive = pathname === item.href || pathname.startsWith(item.href + "/")
+                const isActive = pathname === item.href
                 const color = navItemColors[item.href]
 
                 return (
