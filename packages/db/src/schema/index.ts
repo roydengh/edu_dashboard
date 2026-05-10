@@ -171,3 +171,25 @@ export const teacherFiles = sqliteTable("teacher_files", {
   createdAt: integer("created_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
   updatedAt: integer("updated_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
 });
+
+export const performanceUploads = sqliteTable("performance_uploads", {
+  id: text("id").primaryKey(),
+  grade: text("grade").notNull(),
+  stream: text("stream").notNull(),
+  term: text("term").notNull(),
+  overwrite: integer("overwrite", { mode: "boolean" }).notNull().default(false),
+  studentCount: integer("student_count").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
+});
+
+export const performanceMarks = sqliteTable("performance_marks", {
+  id: text("id").primaryKey(),
+  uploadId: text("upload_id").notNull().references(() => performanceUploads.id, { onDelete: "cascade" }),
+  studentUsername: text("student_username").notNull(),
+  studentNumber: text("student_number").notNull(),
+  subjectName: text("subject_name").notNull(),
+  assignmentMark: integer("assignment_mark"),
+  testMark: integer("test_mark"),
+  examMark: integer("exam_mark"),
+  subjectAverage: integer("subject_average"),
+});

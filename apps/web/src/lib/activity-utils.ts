@@ -29,7 +29,8 @@ export type EventType =
   | "teacher_file_deleted"
   | "file_distributed"
   | "distributed_file_deleted"
-  | "system";
+  | "system"
+  | "performance_upload";
 
 export type UserRole = "student" | "teacher" | "system";
 
@@ -91,6 +92,9 @@ export interface ActivityMetadata {
   newIcon?: string | null;
   deletedCount?: number | null;
   studentIds?: string[] | null;
+  uploadId?: string | null;
+  studentCount?: number | null;
+  term?: string | null;
 }
 
 export function parseMetadata(metadata: string): ActivityMetadata {
@@ -165,6 +169,7 @@ export function getEventTypeLabel(eventType: EventType): string {
     file_distributed: "File Distributed",
     distributed_file_deleted: "Distributed File Deleted",
     system: "System",
+    performance_upload: "Performance Upload",
   };
   return labels[eventType] || eventType;
 }

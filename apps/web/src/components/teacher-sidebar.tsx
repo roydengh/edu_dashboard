@@ -26,6 +26,7 @@ import {
   LogOut,
   Share2,
   LayoutDashboard,
+  BarChart3,
 } from "lucide-react"
 
 const navItemColors: Record<string, string> = {
@@ -36,6 +37,7 @@ const navItemColors: Record<string, string> = {
   "/teacher/dashboard/streams": "#a121ce",
   "/teacher/dashboard/announcements": "#e41e3f",
   "/teacher/dashboard/students": "#1876f2",
+  "/teacher/dashboard/performance": "#e65100",
 }
 
 const navItems = [
@@ -46,6 +48,7 @@ const navItems = [
   { title: "Manage Streams", href: "/teacher/dashboard/streams", icon: Layers },
   { title: "Announcements", href: "/teacher/dashboard/announcements", icon: Bell },
   { title: "Manage Students", href: "/teacher/dashboard/students", icon: Users },
+  { title: "Performance Reports", href: "/teacher/dashboard/performance", icon: BarChart3 },
 ]
 
 interface TeacherSidebarProps {
