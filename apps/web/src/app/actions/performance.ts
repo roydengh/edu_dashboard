@@ -353,6 +353,23 @@ export async function getSubjectAverages(grade: string, stream: string, term: st
   return result.sort((a, b) => a.subjectName.localeCompare(b.subjectName));
 }
 
+export async function getAnalyticsData(grade: string, stream: string, term: string): Promise<{
+  subjectAverages: SubjectClassAverage[];
+  students: StudentPerformanceRow[];
+}> {
+  if (!(await checkTeacherAuth())) return { subjectAverages: [], students: [] };
+
+  const [averages, data] = await Promise.all([
+    getSubjectAverages(grade, stream, term),
+    getPerformanceData(grade, stream, term),
+  ]);
+
+  return {
+    subjectAverages: averages,
+    students: data.students,
+  };
+}
+
 export async function getCSVTemplate(grade: string, stream: string): Promise<string> {
   if (!(await checkTeacherAuth())) return "";
 

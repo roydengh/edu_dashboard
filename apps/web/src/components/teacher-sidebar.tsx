@@ -27,6 +27,7 @@ import {
   Share2,
   LayoutDashboard,
   BarChart3,
+  PieChart,
 } from "lucide-react"
 
 const navItemColors: Record<string, string> = {
@@ -38,6 +39,7 @@ const navItemColors: Record<string, string> = {
   "/teacher/dashboard/announcements": "#e41e3f",
   "/teacher/dashboard/students": "#1876f2",
   "/teacher/dashboard/performance": "#e65100",
+  "/teacher/dashboard/analytics": "#0ea5e9",
 }
 
 const navItems = [
@@ -49,6 +51,7 @@ const navItems = [
   { title: "Announcements", href: "/teacher/dashboard/announcements", icon: Bell },
   { title: "Manage Students", href: "/teacher/dashboard/students", icon: Users },
   { title: "Performance Reports", href: "/teacher/dashboard/performance", icon: BarChart3 },
+  { title: "Analytics", href: "/teacher/dashboard/analytics", icon: PieChart },
 ]
 
 interface TeacherSidebarProps {
