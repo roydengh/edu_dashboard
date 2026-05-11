@@ -455,7 +455,7 @@ export default function DistributeFilesPage() {
           </h3>
 
           {distributedFiles.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground border">
+            <div className="text-center py-12 text-muted-foreground border rounded-xl">
               <Share2 className="size-12 mx-auto mb-3 opacity-50" />
               <p className="text-sm font-medium mb-1">No distributed files yet</p>
               <p className="text-xs">Distribute a file to see it here.</p>
@@ -465,7 +465,7 @@ export default function DistributeFilesPage() {
               {distributedFiles.map((file) => (
                 <div
                   key={file.id}
-                  className="flex items-center justify-between p-3 border hover:bg-accent/50 transition-colors"
+                  className="flex items-center justify-between p-3 border rounded-xl hover:bg-accent/50 transition-colors"
                 >
                   <div className="flex items-center gap-3 min-w-0 flex-1">
                     <FileIcon className="size-5 text-blue-500 shrink-0" />
