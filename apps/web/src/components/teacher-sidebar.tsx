@@ -31,15 +31,15 @@ import {
 } from "lucide-react"
 
 const navItemColors: Record<string, string> = {
-  "/teacher/dashboard": "#0064e0",
-  "/teacher/dashboard/files": "#0064e0",
-  "/teacher/dashboard/student-files": "#31a24c",
-  "/teacher/dashboard/distribute-files": "#f2a918",
-  "/teacher/dashboard/streams": "#a121ce",
-  "/teacher/dashboard/announcements": "#e41e3f",
-  "/teacher/dashboard/students": "#1876f2",
-  "/teacher/dashboard/performance": "#e65100",
-  "/teacher/dashboard/analytics": "#0ea5e9",
+  "/teacher/dashboard": "#d97706",
+  "/teacher/dashboard/files": "#2563eb",
+  "/teacher/dashboard/student-files": "#059669",
+  "/teacher/dashboard/distribute-files": "#ea580c",
+  "/teacher/dashboard/streams": "#7c3aed",
+  "/teacher/dashboard/announcements": "#e11d48",
+  "/teacher/dashboard/students": "#0d9488",
+  "/teacher/dashboard/performance": "#4f46e5",
+  "/teacher/dashboard/analytics": "#0891b2",
 }
 
 const navItems = [
