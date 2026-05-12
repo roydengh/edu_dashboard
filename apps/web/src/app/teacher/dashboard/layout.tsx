@@ -11,6 +11,7 @@ import { TooltipProvider } from "@my-better-t-app/ui/components/tooltip";
 import { TeacherSidebar } from "@/components/teacher-sidebar";
 import { DashboardBreadcrumb } from "@/components/dashboard-breadcrumb";
 import { ModeToggle } from "@/components/mode-toggle";
+import { ThemeProvider } from "@/components/theme-provider";
 import { logoutTeacher, checkTeacherAuth } from "@/app/actions/auth";
 import { clearAllFolders } from "@/app/actions/seed";
 import { toast } from "sonner";
@@ -40,6 +41,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     toast.success("All folders and files deleted");
   }
 
+  useEffect(() => {
+    return () => {
+      const studentTheme = localStorage.getItem("student-theme");
+      const html = document.documentElement;
+      html.classList.remove("dark");
+      if (studentTheme === "dark" || (studentTheme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+        html.classList.add("dark");
+      }
+    };
+  }, []);
+
   if (!authed) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -49,25 +61,27 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <TooltipProvider>
-      <SidebarProvider>
-        <TeacherSidebar
-          onLogout={handleLogout}
-          onClearAllFiles={handleClearAllFiles}
-        />
-        <SidebarInset>
-          <header className="flex h-12 items-center gap-3 border-b border-hairline-soft px-4">
-            <SidebarTrigger />
-            <DashboardBreadcrumb />
-            <div className="ml-auto">
-              <ModeToggle />
-            </div>
-          </header>
-          <main className="flex-1 p-4">
-            {children}
-          </main>
-        </SidebarInset>
-      </SidebarProvider>
-    </TooltipProvider>
+    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange storageKey="teacher-theme">
+      <TooltipProvider>
+        <SidebarProvider>
+          <TeacherSidebar
+            onLogout={handleLogout}
+            onClearAllFiles={handleClearAllFiles}
+          />
+          <SidebarInset>
+            <header className="flex h-12 items-center gap-3 border-b border-hairline-soft px-4">
+              <SidebarTrigger />
+              <DashboardBreadcrumb />
+              <div className="ml-auto">
+                <ModeToggle />
+              </div>
+            </header>
+            <main className="flex-1 p-4">
+              {children}
+            </main>
+          </SidebarInset>
+        </SidebarProvider>
+      </TooltipProvider>
+    </ThemeProvider>
   );
 }
