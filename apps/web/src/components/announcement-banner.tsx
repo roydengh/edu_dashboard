@@ -20,6 +20,7 @@ export function AnnouncementBanner({ announcement, onDismiss }: AnnouncementBann
           textColor: "text-red-900 dark:text-red-100",
           iconColor: "text-critical",
           glowColor: "shadow-critical/10",
+          glareColor: "var(--critical)",
           pulse: true,
         };
       case "urgent":
@@ -30,6 +31,7 @@ export function AnnouncementBanner({ announcement, onDismiss }: AnnouncementBann
           textColor: "text-amber-900 dark:text-amber-100",
           iconColor: "text-attention",
           glowColor: "shadow-attention/10",
+          glareColor: "var(--attention)",
           pulse: false,
         };
       default:
@@ -40,6 +42,7 @@ export function AnnouncementBanner({ announcement, onDismiss }: AnnouncementBann
           textColor: "text-foreground",
           iconColor: "text-primary",
           glowColor: "shadow-primary/10",
+          glareColor: "var(--primary)",
           pulse: false,
         };
     }
@@ -50,7 +53,8 @@ export function AnnouncementBanner({ announcement, onDismiss }: AnnouncementBann
 
   return (
     <div
-      className={`relative p-4 border-l-4 ${config.borderColor} ${config.bgColor} ${config.textColor} rounded-2xl mb-3 shadow-sm ${config.glowColor} animate-slide-up ${
+      style={{ "--glare-color": config.glareColor } as React.CSSProperties}
+      className={`relative p-4 border-l-4 ${config.borderColor} ${config.bgColor} ${config.textColor} rounded-2xl mb-3 shadow-sm ${config.glowColor} animate-glare ${
         config.pulse ? "animate-pulse" : ""
       }`}
     >

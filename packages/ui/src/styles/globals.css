@@ -339,6 +339,23 @@
   animation: float 3s ease-in-out infinite;
 }
 
+@keyframes glare {
+  0%, 100% {
+    box-shadow:
+      0 0 8px 2px var(--glare-color, var(--primary)),
+      0 0 20px 4px oklch(from var(--glare-color, var(--primary)) l c h / 0.15);
+  }
+  50% {
+    box-shadow:
+      0 0 12px 4px var(--glare-color, var(--primary)),
+      0 0 30px 8px oklch(from var(--glare-color, var(--primary)) l c h / 0.25);
+  }
+}
+
+@utility animate-glare {
+  animation: slideUp 0.4s ease-out both, glare 2.5s ease-in-out infinite;
+}
+
 @utility transition-smooth {
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
