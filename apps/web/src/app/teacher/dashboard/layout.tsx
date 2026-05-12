@@ -10,6 +10,7 @@ import {
 import { TooltipProvider } from "@my-better-t-app/ui/components/tooltip";
 import { TeacherSidebar } from "@/components/teacher-sidebar";
 import { DashboardBreadcrumb } from "@/components/dashboard-breadcrumb";
+import { ModeToggle } from "@/components/mode-toggle";
 import { logoutTeacher, checkTeacherAuth } from "@/app/actions/auth";
 import { clearAllFolders } from "@/app/actions/seed";
 import { toast } from "sonner";
@@ -58,6 +59,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <header className="flex h-12 items-center gap-3 border-b border-hairline-soft px-4">
             <SidebarTrigger />
             <DashboardBreadcrumb />
+            <div className="ml-auto">
+              <ModeToggle />
+            </div>
           </header>
           <main className="flex-1 p-4">
             {children}
