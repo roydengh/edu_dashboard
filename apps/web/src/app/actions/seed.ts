@@ -1,9 +1,16 @@
 "use server";
 
 import { db } from "@my-better-t-app/db";
-import { folders, files, downloadLogs, dismissedAnnouncements, streams, streamSubjects } from "@my-better-t-app/db/schema";
+import {
+  folders, files, downloadLogs, dismissedAnnouncements, streams, streamSubjects,
+  messageVotes, chatAttachments, chatMessages, chatRooms,
+  studentSessions, students, performanceMarks, performanceUploads,
+  sharedFiles, teacherFiles, teacherFolders, announcements,
+} from "@my-better-t-app/db/schema";
 import { eq, isNull, sql } from "drizzle-orm";
 import { randomUUID } from "crypto";
+import { rm, mkdir } from "fs/promises";
+import { join } from "path";
 
 import { SUBJECTS } from "./subjects";
 
@@ -59,12 +66,35 @@ export async function seedSubjectFolders() {
 }
 
 export async function clearAllFolders() {
+  await db.delete(messageVotes);
+  await db.delete(chatAttachments);
+  await db.delete(chatMessages);
+  await db.delete(chatRooms);
+  await db.delete(studentSessions);
+  await db.delete(students);
+  await db.delete(performanceMarks);
+  await db.delete(performanceUploads);
   await db.delete(downloadLogs);
-  await db.delete(dismissedAnnouncements);
   await db.delete(files);
+  await db.delete(sharedFiles);
+  await db.delete(teacherFiles);
+  await db.delete(teacherFolders);
   await db.delete(streamSubjects);
   await db.delete(streams);
   await db.delete(folders);
+  await db.delete(dismissedAnnouncements);
+  await db.delete(announcements);
+
+  const uploadDirs = [
+    join(process.cwd(), "uploads"),
+    join(process.cwd(), "uploads", "teacher"),
+    join(process.cwd(), "uploads", "shared"),
+  ];
+  for (const dir of uploadDirs) {
+    await rm(dir, { recursive: true, force: true });
+    await mkdir(dir, { recursive: true });
+  }
+
   return { success: true };
 }
 

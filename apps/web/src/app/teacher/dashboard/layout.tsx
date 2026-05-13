@@ -36,9 +36,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
 
   async function handleClearAllFiles() {
-    if (!confirm("Delete ALL folders and files? This cannot be undone.")) return;
+    if (!confirm("Delete ALL data? This will remove all students, files, folders, grades, streams, announcements, and chat data. This cannot be undone.")) return;
     await clearAllFolders();
-    toast.success("All folders and files deleted");
+    toast.success("All data cleared successfully");
   }
 
   useEffect(() => {
