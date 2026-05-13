@@ -20,8 +20,7 @@ export function AnnouncementBanner({ announcement, onDismiss }: AnnouncementBann
           textColor: "text-red-900 dark:text-red-100",
           iconColor: "text-critical",
           glowColor: "shadow-critical/10",
-          glareColor: "var(--critical)",
-          pulse: true,
+          borderAnimation: "animate-heartbeat-critical border-glare",
         };
       case "urgent":
         return {
@@ -31,19 +30,17 @@ export function AnnouncementBanner({ announcement, onDismiss }: AnnouncementBann
           textColor: "text-amber-900 dark:text-amber-100",
           iconColor: "text-attention",
           glowColor: "shadow-attention/10",
-          glareColor: "var(--attention)",
-          pulse: false,
+          borderAnimation: "animate-heartbeat-urgent border-glare",
         };
       default:
         return {
           icon: Info,
-          borderColor: "border-l-primary",
-          bgColor: "bg-primary/5 dark:bg-primary/5",
-          textColor: "text-foreground",
-          iconColor: "text-primary",
-          glowColor: "shadow-primary/10",
-          glareColor: "var(--primary)",
-          pulse: false,
+          borderColor: "border-l-blue-500",
+          bgColor: "bg-blue-50/80 dark:bg-blue-950/20",
+          textColor: "text-blue-900 dark:text-blue-100",
+          iconColor: "text-blue-500",
+          glowColor: "shadow-blue-500/10",
+          borderAnimation: "animate-heartbeat-normal",
         };
     }
   };
@@ -53,10 +50,7 @@ export function AnnouncementBanner({ announcement, onDismiss }: AnnouncementBann
 
   return (
     <div
-      style={{ "--glare-color": config.glareColor } as React.CSSProperties}
-      className={`relative p-4 border-l-4 ${config.borderColor} ${config.bgColor} ${config.textColor} rounded-2xl mb-3 shadow-sm ${config.glowColor} animate-glare ${
-        config.pulse ? "animate-pulse" : ""
-      }`}
+      className={`relative p-4 border-l-4 ${config.borderColor} ${config.bgColor} ${config.textColor} rounded-2xl mb-3 shadow-sm ${config.glowColor} ${config.borderAnimation}`}
     >
       <Button
         variant="ghost"
