@@ -12,6 +12,7 @@ import { TeacherSidebar } from "@/components/teacher-sidebar";
 import { DashboardBreadcrumb } from "@/components/dashboard-breadcrumb";
 import { ModeToggle } from "@/components/mode-toggle";
 import { ThemeProvider } from "@/components/theme-provider";
+import { Toaster } from "@my-better-t-app/ui/components/sonner";
 import { logoutTeacher, checkTeacherAuth } from "@/app/actions/auth";
 import { clearAllFolders } from "@/app/actions/seed";
 import { toast } from "sonner";
@@ -40,17 +41,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     await clearAllFolders();
     toast.success("All data cleared successfully");
   }
-
-  useEffect(() => {
-    return () => {
-      const studentTheme = localStorage.getItem("student-theme");
-      const html = document.documentElement;
-      html.classList.remove("dark");
-      if (studentTheme === "dark" || (studentTheme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
-        html.classList.add("dark");
-      }
-    };
-  }, []);
 
   if (!authed) {
     return (
@@ -82,6 +72,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </SidebarInset>
         </SidebarProvider>
       </TooltipProvider>
+      <Toaster richColors />
     </ThemeProvider>
   );
 }
