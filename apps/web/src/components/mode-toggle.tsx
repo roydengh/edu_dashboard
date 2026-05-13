@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger,
 } from "@my-better-t-app/ui/components/dropdown-menu";
 import { Moon, Sun } from "lucide-react";
-import { useTheme } from "next-themes";
+import { useTheme } from "@/components/theme-provider";
 import * as React from "react";
 
 export function ModeToggle() {
