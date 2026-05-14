@@ -43,12 +43,17 @@ function ReportCard({ report, selectedTerm }: { report: StudentReport; selectedT
         <h2 className="text-lg font-bold tracking-tight">Academic Performance Report</h2>
       </div>
 
-      <div className="px-4 py-3 border-b grid grid-cols-2 gap-y-1.5 gap-x-4 text-sm">
-        <div><span className="text-muted-foreground">Learner:</span> <span className="font-medium">{report.studentUsername}</span></div>
-        <div><span className="text-muted-foreground">Grade:</span> <span className="font-medium">{report.grade}</span></div>
-        <div><span className="text-muted-foreground">Student No:</span> <span className="font-medium">#{report.studentNumber}</span></div>
-        <div><span className="text-muted-foreground">Stream:</span> <span className="font-medium">{report.stream}</span></div>
-        <div><span className="text-muted-foreground">Date:</span> <span className="font-medium">{report.generatedAt}</span></div>
+      <div className="px-4 py-3 border-b grid grid-cols-2 gap-x-8 text-sm">
+        <div className="space-y-1.5">
+          <div><span className="text-muted-foreground">Learner:</span> <span className="font-medium">{report.studentUsername}</span></div>
+          <div><span className="text-muted-foreground">Student No:</span> <span className="font-medium">#{report.studentNumber}</span></div>
+          <div><span className="text-muted-foreground">Date:</span> <span className="font-medium">{report.generatedAt}</span></div>
+        </div>
+        <div className="space-y-1.5">
+          <div><span className="text-muted-foreground">Grade:</span> <span className="font-medium">{report.grade}</span></div>
+          <div><span className="text-muted-foreground">Stream:</span> <span className="font-medium">{report.stream}</span></div>
+          <div><span className="text-muted-foreground">Term:</span> <span className="font-medium">{report.term}</span></div>
+        </div>
       </div>
 
       <div className="p-4">
