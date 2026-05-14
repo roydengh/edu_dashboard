@@ -1,1 +1,62 @@
 @import "@my-better-t-app/ui/globals.css";
+
+@media print {
+  body {
+    background: white !important;
+    color: black !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  [data-slot="sidebar"],
+  [data-sidebar],
+  .no-print,
+  header,
+  nav,
+  [data-slot="sidebar-inset"] > header {
+    display: none !important;
+  }
+
+  [data-slot="sidebar-inset"] {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .report-card {
+    break-after: page;
+    page-break-after: always;
+    border: 1px solid #ccc !important;
+    box-shadow: none !important;
+    margin-bottom: 0 !important;
+  }
+
+  .report-card:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  .report-card table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .report-card table th,
+  .report-card table td {
+    border: 1px solid #ddd;
+    padding: 6px 8px;
+  }
+
+  .report-card table thead tr {
+    background: #f5f5f5 !important;
+  }
+
+  .report-card table tfoot tr {
+    background: #f0f0f0 !important;
+    border-top: 2px solid #999 !important;
+  }
+}

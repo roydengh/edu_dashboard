@@ -30,6 +30,7 @@ import {
   BarChart3,
   PieChart,
   ChevronDown,
+  FileText,
 } from "lucide-react"
 
 const NAV_GROUPS = [
@@ -65,6 +66,7 @@ const NAV_GROUPS = [
     items: [
       { title: "Performance Reports", href: "/teacher/dashboard/performance", icon: BarChart3, color: "#4f46e5" },
       { title: "Analytics", href: "/teacher/dashboard/analytics", icon: PieChart, color: "#0891b2" },
+      { title: "Generate Reports", href: "/teacher/dashboard/reports", icon: FileText, color: "#8b5cf6" },
     ],
   },
 ]
