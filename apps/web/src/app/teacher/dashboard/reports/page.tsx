@@ -21,45 +21,45 @@ import { getStudents, type Student } from "@/app/actions/students";
 type ReportScope = "single" | "multiple" | "stream";
 
 function getLevelColor(level: number | null): string {
-  if (level === null) return "text-muted-foreground";
-  if (level >= 6) return "text-green-600 dark:text-green-400";
-  if (level >= 4) return "text-yellow-600 dark:text-yellow-400";
-  return "text-red-600 dark:text-red-400";
+  if (level === null) return "report-text-muted";
+  if (level >= 6) return "report-text-green";
+  if (level >= 4) return "report-text-yellow";
+  return "report-text-red";
 }
 
 function getLevelBgColor(level: number | null): string {
   if (level === null) return "";
-  if (level >= 6) return "bg-green-100 dark:bg-green-900/30";
-  if (level >= 4) return "bg-yellow-100 dark:bg-yellow-900/30";
-  return "bg-red-100 dark:bg-red-900/30";
+  if (level >= 6) return "report-bg-green";
+  if (level >= 4) return "report-bg-yellow";
+  return "report-bg-red";
 }
 
 function ReportCard({ report, selectedTerm }: { report: StudentReport; selectedTerm: string }) {
   const terms = ["1", "2", "3", "4"];
 
   return (
-    <div className="report-card border rounded-xl overflow-hidden print:break-after-page print:rounded-none print:border-0 print:shadow-none">
-      <div className="bg-accent/50 p-4 border-b text-center">
-        <h2 className="text-lg font-bold tracking-tight">Academic Performance Report</h2>
+    <div className="report-card">
+      <div className="report-header">
+        <h2 className="report-title">Academic Performance Report</h2>
       </div>
 
-      <div className="px-4 py-3 border-b grid grid-cols-2 gap-x-8 text-sm">
+      <div className="report-info">
         <div className="space-y-1.5">
-          <div><span className="text-muted-foreground">Learner:</span> <span className="font-medium">{report.studentUsername}</span></div>
-          <div><span className="text-muted-foreground">Student No:</span> <span className="font-medium">#{report.studentNumber}</span></div>
-          <div><span className="text-muted-foreground">Date:</span> <span className="font-medium">{report.generatedAt}</span></div>
+          <div><span className="report-label">Learner:</span> <span className="report-value">{report.studentUsername}</span></div>
+          <div><span className="report-label">Student No:</span> <span className="report-value">#{report.studentNumber}</span></div>
+          <div><span className="report-label">Date:</span> <span className="report-value">{report.generatedAt}</span></div>
         </div>
         <div className="space-y-1.5">
-          <div><span className="text-muted-foreground">Grade:</span> <span className="font-medium">{report.grade}</span></div>
-          <div><span className="text-muted-foreground">Stream:</span> <span className="font-medium">{report.stream}</span></div>
-          <div><span className="text-muted-foreground">Term:</span> <span className="font-medium">{report.term}</span></div>
+          <div><span className="report-label">Grade:</span> <span className="report-value">{report.grade}</span></div>
+          <div><span className="report-label">Stream:</span> <span className="report-value">{report.stream}</span></div>
+          <div><span className="report-label">Term:</span> <span className="report-value">{report.term}</span></div>
         </div>
       </div>
 
-      <div className="p-4">
-        <table className="w-full text-sm">
+      <div className="report-body">
+        <table className="w-full">
           <thead>
-            <tr className="border-b bg-transparent">
+            <tr>
               <th className="text-left p-2 font-semibold max-w-[160px]">Subject</th>
               {terms.map((t) => (
                 <th key={t} className="text-center p-2 font-semibold whitespace-nowrap">
@@ -74,7 +74,7 @@ function ReportCard({ report, selectedTerm }: { report: StudentReport; selectedT
             {report.subjects.map((subject) => {
               const isSelected = report.term === selectedTerm;
               return (
-                <tr key={subject.subjectName} className="border-b last:border-b-0">
+                <tr key={subject.subjectName}>
                   <td className="p-2 font-medium">{subject.subjectName}</td>
                   {terms.map((t) => (
                     <td key={t} className="p-2 text-center">
@@ -94,7 +94,7 @@ function ReportCard({ report, selectedTerm }: { report: StudentReport; selectedT
             })}
           </tbody>
           <tfoot>
-            <tr className="border-t-2">
+            <tr className="report-footer-row">
               <td className="p-2 font-bold">Overall</td>
               {terms.map((t) => (
                 <td key={t} className="p-2 text-center font-bold">
@@ -112,9 +112,9 @@ function ReportCard({ report, selectedTerm }: { report: StudentReport; selectedT
         </table>
       </div>
 
-      <div className="px-4 py-3 border-t">
-        <p className="text-xs text-muted-foreground mb-2 font-semibold">NSC Achievement Scale:</p>
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+      <div className="report-scale">
+        <p className="report-scale-title">NSC Achievement Scale:</p>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
           {ACHIEVEMENT_LEVELS.map((al) => (
             <span key={al.level} className={`inline-flex items-center gap-1 ${getLevelColor(al.level)}`}>
               <span className={`inline-flex items-center justify-center w-4 h-4 rounded text-[10px] font-bold ${getLevelBgColor(al.level)}`}>

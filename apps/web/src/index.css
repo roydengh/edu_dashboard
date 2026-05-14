@@ -1,5 +1,115 @@
 @import "@my-better-t-app/ui/globals.css";
 
+.report-card {
+  border: 1px solid #d1d5db;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: white;
+  color: #111827;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.report-card .report-header {
+  background: #f3f4f6;
+  padding: 1rem;
+  border-bottom: 1px solid #d1d5db;
+  text-align: center;
+}
+
+.report-card .report-header .report-title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #111827;
+}
+
+.report-card .report-info {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #d1d5db;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 2rem;
+}
+
+.report-card .report-label {
+  color: #6b7280;
+}
+
+.report-card .report-value {
+  font-weight: 500;
+  color: #111827;
+}
+
+.report-card .report-body {
+  padding: 1rem;
+}
+
+.report-card .report-body table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.report-card .report-body table th,
+.report-card .report-body table td {
+  border: 1px solid #e5e7eb;
+  padding: 0.5rem;
+  color: #111827;
+}
+
+.report-card .report-body table thead tr {
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.report-card .report-body table thead tr th {
+  background: transparent;
+  color: #374151;
+}
+
+.report-card .report-footer-row {
+  border-top: 2px solid #9ca3af;
+}
+
+.report-card .report-scale {
+  padding: 0.75rem 1rem;
+  border-top: 1px solid #d1d5db;
+}
+
+.report-card .report-scale-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #6b7280;
+  margin-bottom: 0.5rem;
+}
+
+.report-text-muted {
+  color: #6b7280;
+}
+
+.report-text-green {
+  color: #16a34a;
+}
+
+.report-text-yellow {
+  color: #ca8a04;
+}
+
+.report-text-red {
+  color: #dc2626;
+}
+
+.report-bg-green {
+  background-color: #dcfce7;
+}
+
+.report-bg-yellow {
+  background-color: #fef9c3;
+}
+
+.report-bg-red {
+  background-color: #fee2e2;
+}
+
 @media print {
   @page {
     margin: 0.5cm;
@@ -49,43 +159,15 @@
   .report-card {
     break-after: page;
     page-break-after: always;
-    border: 1px solid #ccc !important;
+    border-radius: 0 !important;
     box-shadow: none !important;
     margin-bottom: 0 !important;
-    background: white !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .report-card:last-child {
     break-after: auto;
     page-break-after: auto;
-  }
-
-  .report-card table {
-    width: 100%;
-    border-collapse: collapse;
-  }
-
-  .report-card table th,
-  .report-card table td {
-    border: 1px solid #ddd;
-    padding: 8px 10px;
-    background: transparent !important;
-  }
-
-  .report-card table thead tr {
-    background: transparent !important;
-  }
-
-  .report-card table thead tr th {
-    background: transparent !important;
-  }
-
-  .report-card table tfoot tr {
-    background: transparent !important;
-    border-top: 2px solid #999 !important;
-  }
-
-  .report-card table tfoot tr td {
-    background: transparent !important;
   }
 }
