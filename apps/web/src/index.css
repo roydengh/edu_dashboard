@@ -1,6 +1,10 @@
 @import "@my-better-t-app/ui/globals.css";
 
 @media print {
+  @page {
+    margin: 0.5cm;
+  }
+
   body {
     background: white !important;
     color: black !important;
@@ -8,23 +12,38 @@
     print-color-adjust: exact;
   }
 
+  * {
+    color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+
   [data-slot="sidebar"],
+  [data-slot="sidebar-gap"],
+  [data-slot="sidebar-container"],
   [data-sidebar],
   .no-print,
   header,
-  nav,
-  [data-slot="sidebar-inset"] > header {
+  nav {
     display: none !important;
+  }
+
+  [data-slot="sidebar-wrapper"] {
+    display: block !important;
+    width: 100% !important;
+    background: white !important;
   }
 
   [data-slot="sidebar-inset"] {
     margin: 0 !important;
     padding: 0 !important;
+    width: 100% !important;
+    background: white !important;
   }
 
   main {
     padding: 0 !important;
     margin: 0 !important;
+    background: white !important;
   }
 
   .report-card {
@@ -33,6 +52,7 @@
     border: 1px solid #ccc !important;
     box-shadow: none !important;
     margin-bottom: 0 !important;
+    background: white !important;
   }
 
   .report-card:last-child {
@@ -48,15 +68,24 @@
   .report-card table th,
   .report-card table td {
     border: 1px solid #ddd;
-    padding: 6px 8px;
+    padding: 8px 10px;
+    background: transparent !important;
   }
 
   .report-card table thead tr {
-    background: #f5f5f5 !important;
+    background: transparent !important;
+  }
+
+  .report-card table thead tr th {
+    background: transparent !important;
   }
 
   .report-card table tfoot tr {
-    background: #f0f0f0 !important;
+    background: transparent !important;
     border-top: 2px solid #999 !important;
+  }
+
+  .report-card table tfoot tr td {
+    background: transparent !important;
   }
 }

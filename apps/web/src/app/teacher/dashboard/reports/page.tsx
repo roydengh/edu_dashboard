@@ -11,7 +11,6 @@ import {
 } from "@/app/actions/reports";
 import {
   ACHIEVEMENT_LEVELS,
-  getAchievementLevelDescription,
 } from "@/lib/report-utils";
 import {
   getStreams,
@@ -35,71 +34,85 @@ function getLevelBgColor(level: number | null): string {
   return "bg-red-100 dark:bg-red-900/30";
 }
 
-function ReportCard({ report }: { report: StudentReport }) {
+function ReportCard({ report, selectedTerm }: { report: StudentReport; selectedTerm: string }) {
+  const terms = ["1", "2", "3", "4"];
+
   return (
     <div className="report-card border rounded-xl overflow-hidden print:break-after-page print:rounded-none print:border-0 print:shadow-none">
       <div className="bg-accent/50 p-4 border-b text-center">
-        <h2 className="text-lg font-bold tracking-tight">School Report Card</h2>
-        <p className="text-sm text-muted-foreground mt-0.5">Academic Performance Report</p>
+        <h2 className="text-lg font-bold tracking-tight">Academic Performance Report</h2>
       </div>
 
-      <div className="p-4 border-b grid grid-cols-2 gap-y-1.5 gap-x-4 text-sm">
+      <div className="px-4 py-3 border-b grid grid-cols-2 gap-y-1.5 gap-x-4 text-sm">
         <div><span className="text-muted-foreground">Learner:</span> <span className="font-medium">{report.studentUsername}</span></div>
         <div><span className="text-muted-foreground">Grade:</span> <span className="font-medium">{report.grade}</span></div>
         <div><span className="text-muted-foreground">Student No:</span> <span className="font-medium">#{report.studentNumber}</span></div>
         <div><span className="text-muted-foreground">Stream:</span> <span className="font-medium">{report.stream}</span></div>
-        <div><span className="text-muted-foreground">Term:</span> <span className="font-medium">{report.term}</span></div>
         <div><span className="text-muted-foreground">Date:</span> <span className="font-medium">{report.generatedAt}</span></div>
       </div>
 
       <div className="p-4">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b bg-muted/50">
-              <th className="text-left p-2 font-semibold">Subject</th>
-              <th className="text-center p-2 font-semibold w-20">Exam</th>
-              <th className="text-center p-2 font-semibold w-20">Average</th>
-              <th className="text-center p-2 font-semibold w-16">Level</th>
-              <th className="text-left p-2 font-semibold text-xs w-36">Description</th>
+            <tr className="border-b bg-transparent">
+              <th className="text-left p-2 font-semibold max-w-[160px]">Subject</th>
+              {terms.map((t) => (
+                <th key={t} className="text-center p-2 font-semibold whitespace-nowrap">
+                  Term {t}
+                </th>
+              ))}
+              <th className="text-center p-2 font-semibold whitespace-nowrap">Average</th>
+              <th className="text-center p-2 font-semibold whitespace-nowrap">Level</th>
             </tr>
           </thead>
           <tbody>
-            {report.subjects.map((subject) => (
-              <tr key={subject.subjectName} className="border-b last:border-b-0">
-                <td className="p-2 font-medium">{subject.subjectName}</td>
-                <td className="p-2 text-center">{subject.examMark ?? "-"}</td>
-                <td className="p-2 text-center">{subject.subjectAverage ?? "-"}</td>
-                <td className={`p-2 text-center font-bold ${getLevelColor(subject.achievementLevel)}`}>
-                  {subject.achievementLevel ?? "-"}
-                </td>
-                <td className={`p-2 text-xs ${getLevelColor(subject.achievementLevel)}`}>
-                  {getAchievementLevelDescription(subject.achievementLevel)}
-                </td>
-              </tr>
-            ))}
+            {report.subjects.map((subject) => {
+              const isSelected = report.term === selectedTerm;
+              return (
+                <tr key={subject.subjectName} className="border-b last:border-b-0">
+                  <td className="p-2 font-medium">{subject.subjectName}</td>
+                  {terms.map((t) => (
+                    <td key={t} className="p-2 text-center">
+                      {isSelected && report.term === t
+                        ? (subject.subjectAverage !== null ? `${subject.subjectAverage}%` : "-")
+                        : "\u2013"}
+                    </td>
+                  ))}
+                  <td className="p-2 text-center font-semibold">
+                    {isSelected ? (subject.subjectAverage !== null ? `${subject.subjectAverage}%` : "\u2013") : "\u2013"}
+                  </td>
+                  <td className={`p-2 text-center font-bold ${isSelected ? getLevelColor(subject.achievementLevel) : ""}`}>
+                    {isSelected ? (subject.achievementLevel ?? "\u2013") : "\u2013"}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
           <tfoot>
-            <tr className="border-t-2 bg-muted/30">
-              <td className="p-2 font-bold">Overall Average</td>
-              <td className="p-2"></td>
-              <td className="p-2 text-center font-bold text-base">{report.overallAverage !== null ? `${report.overallAverage}%` : "-"}</td>
-              <td className={`p-2 text-center font-bold text-base ${getLevelColor(report.overallAchievementLevel)}`}>
-                {report.overallAchievementLevel ?? "-"}
+            <tr className="border-t-2">
+              <td className="p-2 font-bold">Overall</td>
+              {terms.map((t) => (
+                <td key={t} className="p-2 text-center font-bold">
+                  {report.term === t && report.overallAverage !== null ? `${report.overallAverage}%` : "\u2013"}
+                </td>
+              ))}
+              <td className="p-2 text-center font-bold">
+                {report.overallAverage !== null ? `${report.overallAverage}%` : "\u2013"}
               </td>
-              <td className={`p-2 text-xs font-medium ${getLevelColor(report.overallAchievementLevel)}`}>
-                {getAchievementLevelDescription(report.overallAchievementLevel)}
+              <td className={`p-2 text-center font-bold ${getLevelColor(report.overallAchievementLevel)}`}>
+                {report.overallAchievementLevel ?? "\u2013"}
               </td>
             </tr>
           </tfoot>
         </table>
       </div>
 
-      <div className="p-4 border-t bg-muted/20">
+      <div className="px-4 py-3 border-t">
         <p className="text-xs text-muted-foreground mb-2 font-semibold">NSC Achievement Scale:</p>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
           {ACHIEVEMENT_LEVELS.map((al) => (
             <span key={al.level} className={`inline-flex items-center gap-1 ${getLevelColor(al.level)}`}>
-              <span className={`inline-block w-4 h-4 rounded text-center text-[10px] leading-4 font-bold ${getLevelBgColor(al.level)}`}>
+              <span className={`inline-flex items-center justify-center w-4 h-4 rounded text-[10px] font-bold ${getLevelBgColor(al.level)}`}>
                 {al.level}
               </span>
               {al.percentage}
@@ -437,7 +450,7 @@ export default function ReportsPage() {
       {reports.length > 0 ? (
         <div className="space-y-6">
           {reports.map((report) => (
-            <ReportCard key={`${report.studentUsername}-${report.studentNumber}`} report={report} />
+            <ReportCard key={`${report.studentUsername}-${report.studentNumber}`} report={report} selectedTerm={selectedTerm} />
           ))}
         </div>
       ) : !generating && selectedStream && (
