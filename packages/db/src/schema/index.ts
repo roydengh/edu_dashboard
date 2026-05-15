@@ -31,6 +31,7 @@ export const sharedFiles = sqliteTable("shared_files", {
   grade: text("grade").notNull(),
   subject: text("subject").notNull(),
   description: text("description"),
+  tags: text("tags"),
   referenceCount: integer("reference_count").notNull().default(0),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
 });

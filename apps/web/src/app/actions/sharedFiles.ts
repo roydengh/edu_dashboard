@@ -1,6 +1,6 @@
 "use server";
 
-import { eq, and, desc, isNull } from "drizzle-orm";
+import { eq, and, desc, isNull, like, sql } from "drizzle-orm";
 import { db } from "@my-better-t-app/db";
 import { sharedFiles, files, folders, streams, streamSubjects, students } from "@my-better-t-app/db/schema";
 import { randomUUID } from "crypto";
@@ -107,6 +107,7 @@ export async function distributeFile(
   subject: string,
   description?: string,
   subFolder?: string,
+  tags?: string,
 ): Promise<{ success: boolean; error?: string; distributedCount?: number; targetStreams?: string[] }> {
   if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
 
@@ -125,6 +126,7 @@ export async function distributeFile(
     grade,
     subject,
     description: description?.trim() || null,
+    tags: tags || null,
     referenceCount: streamInfos.length,
     createdAt: new Date(),
   });
@@ -256,4 +258,153 @@ export async function deleteDistributedFile(sharedFileId: string): Promise<{ suc
   }, sharedFile.grade);
 
   return { success: true };
+}
+
+export type SubmissionStudent = {
+  username: string;
+  submitted: boolean;
+};
+
+export type SubmissionStream = {
+  streamKey: string;
+  streamName: string;
+  streamIcon: string;
+  totalStudents: number;
+  submittedCount: number;
+  students: SubmissionStudent[];
+};
+
+export type AssignmentSubmission = {
+  sharedFileId: string;
+  fileName: string;
+  subject: string;
+  grade: string;
+  description: string | null;
+  tags: string | null;
+  distributedAt: Date;
+  streams: SubmissionStream[];
+};
+
+export async function getAssignmentSubmissions(): Promise<AssignmentSubmission[]> {
+  if (!(await checkTeacherAuth())) return [];
+
+  const assignments = await db
+    .select()
+    .from(sharedFiles)
+    .where(like(sharedFiles.tags, "%assignment%"))
+    .orderBy(desc(sharedFiles.createdAt));
+
+  if (assignments.length === 0) return [];
+
+  const allStreams = await db.select().from(streams);
+  const allStreamSubjects = await db.select().from(streamSubjects);
+  const allStudents = await db.select().from(students);
+
+  const results: AssignmentSubmission[] = [];
+
+  for (const assignment of assignments) {
+    const linkedFile = await db
+      .select()
+      .from(files)
+      .where(eq(files.sharedFileId, assignment.id))
+      .limit(1)
+      .get();
+
+    let targetFolderId: string | null = null;
+
+    if (linkedFile?.folderId) {
+      const folder = await db
+        .select()
+        .from(folders)
+        .where(eq(folders.id, linkedFile.folderId))
+        .get();
+
+      if (folder) {
+        if (folder.parentId) {
+          targetFolderId = folder.id;
+        } else {
+          targetFolderId = folder.id;
+        }
+      }
+    }
+
+    const gradeStreams = allStreams.filter((s) => s.grade === assignment.grade);
+    const streamIdsWithSubject = new Set(
+      allStreamSubjects
+        .filter(
+          (ss) =>
+            gradeStreams.map((s) => s.id).includes(ss.streamId) &&
+            ss.subjectName === assignment.subject
+        )
+        .map((ss) => ss.streamId)
+    );
+
+    const relevantStreams = gradeStreams.filter((s) => streamIdsWithSubject.has(s.id));
+
+    const streamData: SubmissionStream[] = [];
+
+    for (const stream of relevantStreams) {
+      const streamStudents = allStudents.filter(
+        (st) => st.grade === assignment.grade && st.stream === stream.key
+      );
+
+      const studentSubmissions: SubmissionStudent[] = [];
+
+      let submittedCount = 0;
+
+      if (targetFolderId) {
+        const uploads = await db
+          .select({ uploadedBy: files.uploadedBy })
+          .from(files)
+          .where(
+            and(
+              eq(files.folderId, targetFolderId),
+              sql`${files.uploadedBy} IS NOT NULL`
+            )
+          );
+
+        const submittedUsernames = new Set(
+          uploads.map((u) => u.uploadedBy).filter(Boolean) as string[]
+        );
+
+        for (const student of streamStudents) {
+          const submitted = submittedUsernames.has(student.username);
+          if (submitted) submittedCount++;
+          studentSubmissions.push({
+            username: student.username,
+            submitted,
+          });
+        }
+      } else {
+        for (const student of streamStudents) {
+          studentSubmissions.push({
+            username: student.username,
+            submitted: false,
+          });
+        }
+      }
+
+      streamData.push({
+        streamKey: stream.key,
+        streamName: stream.name,
+        streamIcon: stream.icon,
+        totalStudents: streamStudents.length,
+        submittedCount,
+        students: studentSubmissions,
+      });
+    }
+
+    results.push({
+      sharedFileId: assignment.id,
+      fileName: assignment.originalName,
+      subject: assignment.subject,
+      grade: assignment.grade,
+      description: assignment.description,
+      tags: assignment.tags,
+      distributedAt: assignment.createdAt,
+      streams: streamData,
+    });
+  }
+
+  return results;
 }

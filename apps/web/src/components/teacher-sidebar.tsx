@@ -31,6 +31,7 @@ import {
   PieChart,
   ChevronDown,
   FileText,
+  ClipboardCheck,
 } from "lucide-react"
 
 const NAV_GROUPS = [
@@ -46,6 +47,7 @@ const NAV_GROUPS = [
       { title: "My Files", href: "/teacher/dashboard/files", icon: FileIcon, color: "#2563eb" },
       { title: "Student Files", href: "/teacher/dashboard/student-files", icon: FolderIcon, color: "#059669" },
       { title: "Distribute Files", href: "/teacher/dashboard/distribute-files", icon: Share2, color: "#ea580c" },
+      { title: "Submission Tracking", href: "/teacher/dashboard/submissions", icon: ClipboardCheck, color: "#16a34a" },
     ],
   },
   {

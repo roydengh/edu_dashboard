@@ -5,6 +5,9 @@ import { join } from "path";
 import { copyFile } from "fs/promises";
 import { checkTeacherAuth } from "@/app/actions/auth";
 import { distributeFile } from "@/app/actions/sharedFiles";
+import { db } from "@my-better-t-app/db";
+import { teacherFiles } from "@my-better-t-app/db/schema";
+import { eq } from "drizzle-orm";
 
 const MAX_FILE_SIZE = 100 * 1024 * 1024;
 
@@ -48,6 +51,7 @@ export async function POST(request: NextRequest) {
     const sourceType = formData.get("sourceType") as string;
     const description = (formData.get("description") as string) || undefined;
     const subFolder = (formData.get("subFolder") as string) || undefined;
+    const clientTags = (formData.get("tags") as string) || undefined;
 
     if (!grade || !subject) {
       return NextResponse.json({ error: "Grade and subject are required" }, { status: 400 });
@@ -57,6 +61,7 @@ export async function POST(request: NextRequest) {
     let originalName: string;
     let mimeType: string;
     let size: number;
+    let fileTags: string | undefined;
 
     if (sourceType === "upload") {
       const file = formData.get("file") as File | null;
@@ -87,6 +92,7 @@ export async function POST(request: NextRequest) {
       originalName = file.name;
       mimeType = file.type || "application/octet-stream";
       size = file.size;
+      fileTags = clientTags;
     } else if (sourceType === "myfiles") {
       const sourceFileId = formData.get("sourceFileId") as string;
       const sourceFileName = formData.get("sourceFileName") as string;
@@ -96,6 +102,13 @@ export async function POST(request: NextRequest) {
 
       if (!sourceFileId || !sourceFileName || !sourceOriginalName) {
         return NextResponse.json({ error: "Source file information is required" }, { status: 400 });
+      }
+
+      const teacherFile = await db.select().from(teacherFiles).where(eq(teacherFiles.id, sourceFileId)).get();
+      if (teacherFile?.tags) {
+        fileTags = teacherFile.tags;
+      } else if (clientTags) {
+        fileTags = clientTags;
       }
 
       const ext = sourceOriginalName.split(".").pop() || "";
@@ -124,6 +137,7 @@ export async function POST(request: NextRequest) {
       subject,
       description,
       subFolder,
+      fileTags,
     );
 
     if (!result.success) {
