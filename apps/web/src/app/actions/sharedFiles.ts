@@ -1,6 +1,6 @@
 "use server";
 
-import { eq, and, desc, isNull, like, sql } from "drizzle-orm";
+import { eq, and, desc, isNull, isNotNull, sql } from "drizzle-orm";
 import { db } from "@my-better-t-app/db";
 import { sharedFiles, files, folders, streams, streamSubjects, students } from "@my-better-t-app/db/schema";
 import { randomUUID } from "crypto";
@@ -108,6 +108,8 @@ export async function distributeFile(
   description?: string,
   subFolder?: string,
   tags?: string,
+  category?: string,
+  dueDate?: Date | null,
 ): Promise<{ success: boolean; error?: string; distributedCount?: number; targetStreams?: string[] }> {
   if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
 
@@ -127,6 +129,8 @@ export async function distributeFile(
     subject,
     description: description?.trim() || null,
     tags: tags || null,
+    category: category || null,
+    dueDate: dueDate || null,
     referenceCount: streamInfos.length,
     createdAt: new Date(),
   });
@@ -217,6 +221,8 @@ export type DistributedFile = {
   grade: string;
   subject: string;
   description: string | null;
+  category: string | null;
+  dueDate: Date | null;
   referenceCount: number;
   createdAt: Date;
 };
@@ -280,7 +286,8 @@ export type AssignmentSubmission = {
   subject: string;
   grade: string;
   description: string | null;
-  tags: string | null;
+  category: string | null;
+  dueDate: Date | null;
   distributedAt: Date;
   streams: SubmissionStream[];
 };
@@ -291,8 +298,8 @@ export async function getAssignmentSubmissions(): Promise<AssignmentSubmission[]
   const assignments = await db
     .select()
     .from(sharedFiles)
-    .where(like(sharedFiles.tags, "%assignment%"))
-    .orderBy(desc(sharedFiles.createdAt));
+    .where(and(isNotNull(sharedFiles.category), isNotNull(sharedFiles.dueDate)))
+    .orderBy(desc(sharedFiles.dueDate));
 
   if (assignments.length === 0) return [];
 
@@ -400,7 +407,8 @@ export async function getAssignmentSubmissions(): Promise<AssignmentSubmission[]
       subject: assignment.subject,
       grade: assignment.grade,
       description: assignment.description,
-      tags: assignment.tags,
+      category: assignment.category,
+      dueDate: assignment.dueDate,
       distributedAt: assignment.createdAt,
       streams: streamData,
     });

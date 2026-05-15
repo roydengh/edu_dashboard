@@ -52,6 +52,9 @@ export async function POST(request: NextRequest) {
     const description = (formData.get("description") as string) || undefined;
     const subFolder = (formData.get("subFolder") as string) || undefined;
     const clientTags = (formData.get("tags") as string) || undefined;
+    const category = (formData.get("category") as string) || undefined;
+    const dueDateStr = formData.get("dueDate") as string | null;
+    const dueDate = dueDateStr ? new Date(dueDateStr + "T23:59:59") : undefined;
 
     if (!grade || !subject) {
       return NextResponse.json({ error: "Grade and subject are required" }, { status: 400 });
@@ -138,6 +141,8 @@ export async function POST(request: NextRequest) {
       description,
       subFolder,
       fileTags,
+      category,
+      dueDate,
     );
 
     if (!result.success) {

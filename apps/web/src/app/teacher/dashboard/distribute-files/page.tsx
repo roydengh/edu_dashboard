@@ -13,6 +13,8 @@ import {
   GraduationCap,
   BookOpen,
   Loader2,
+  Calendar,
+  Tag,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -68,6 +70,8 @@ export default function DistributeFilesPage() {
 
   const [distributedFiles, setDistributedFiles] = useState<DistributedFile[]>([]);
   const [distributing, setDistributing] = useState(false);
+  const [category, setCategory] = useState<string>("");
+  const [dueDate, setDueDate] = useState<string>("");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -167,6 +171,9 @@ export default function DistributeFilesPage() {
         : selectedSubFolder;
       if (effectiveSubFolder) formData.append("subFolder", effectiveSubFolder);
 
+      if (category) formData.append("category", category);
+      if (dueDate) formData.append("dueDate", dueDate);
+
       if (sourceType === "upload" && uploadFile) {
         formData.append("file", uploadFile);
       } else if (sourceType === "myfiles" && selectedMyFile) {
@@ -210,6 +217,8 @@ export default function DistributeFilesPage() {
     setSelectedSubFolder(null);
     setNewSubFolderName("");
     setIsCreatingNewSubFolder(false);
+    setCategory("");
+    setDueDate("");
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
@@ -411,6 +420,53 @@ export default function DistributeFilesPage() {
                 </div>
               )}
 
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">4. Select Category (optional)</Label>
+                <div className="flex gap-2 flex-wrap">
+                  {["Assignment", "Project", "Homework"].map((cat) => (
+                    <Button
+                      key={cat}
+                      variant={category === cat ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => setCategory(category === cat ? "" : cat)}
+                      className="min-h-[44px]"
+                    >
+                      <Tag className="size-4" /> {cat}
+                    </Button>
+                  ))}
+                  {category && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => { setCategory(""); setDueDate(""); }}
+                      className="min-h-[44px]"
+                    >
+                      Clear
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              {category && (
+                <div className="space-y-2">
+                  <Label htmlFor="dueDate" className="text-sm font-medium flex items-center gap-1">
+                    <Calendar className="size-4" /> Due Date
+                  </Label>
+                  <Input
+                    id="dueDate"
+                    type="date"
+                    value={dueDate}
+                    onChange={(e) => setDueDate(e.target.value)}
+                    className="max-w-xs"
+                  />
+                  {dueDate && (
+                    <p className="text-xs text-muted-foreground">
+                      Due {new Date(dueDate + "T23:59:59").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
+                    </p>
+                  )}
+                </div>
+              )}
+
               {selectedGrade && selectedSubject && getSelectedFileName() && (
                 <div className="space-y-2">
                   <Label className="text-sm font-medium">5. Preview Distribution</Label>
@@ -476,6 +532,17 @@ export default function DistributeFilesPage() {
                         <span>{file.subject}</span>
                         <span>{formatFileSize(file.size)}</span>
                         <span>{file.referenceCount} stream{file.referenceCount !== 1 ? "s" : ""}</span>
+                        {file.category && (
+                          <span className="px-1.5 py-0.5 rounded text-xs font-medium bg-primary/10 text-primary">
+                            {file.category}
+                          </span>
+                        )}
+                        {file.dueDate && (
+                          <span className="flex items-center gap-1">
+                            <Calendar className="size-3" />
+                            {new Date(file.dueDate).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                          </span>
+                        )}
                       </div>
                       {file.description && (
                         <p className="text-xs text-muted-foreground truncate">{file.description}</p>

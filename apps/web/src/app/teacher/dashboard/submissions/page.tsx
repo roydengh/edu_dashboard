@@ -22,6 +22,10 @@ import {
   Music,
   Award,
   FileText,
+  Calendar,
+  Clock,
+  AlertTriangle,
+  Tag,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -202,7 +206,7 @@ export default function SubmissionsPage() {
           <ClipboardCheck className="size-12 mx-auto mb-3 opacity-50" />
           <p className="text-sm font-medium mb-1">No assignment submissions to track</p>
           <p className="text-xs">
-            Distribute files tagged as &quot;assignment&quot; to start tracking submissions.
+            Distribute files with a category and due date to start tracking submissions.
           </p>
         </div>
       </div>
@@ -300,6 +304,11 @@ export default function SubmissionsPage() {
                       <span className="truncate">{assignment.fileName}</span>
                     </CardTitle>
                     <CardDescription className="flex items-center gap-3 mt-1.5 flex-wrap">
+                      {assignment.category && (
+                        <span className="flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium bg-primary/10 text-primary">
+                          <Tag className="size-3" /> {assignment.category}
+                        </span>
+                      )}
                       <span className="flex items-center gap-1">
                         <GraduationCap className="size-3" /> Grade {assignment.grade}
                       </span>
@@ -309,6 +318,31 @@ export default function SubmissionsPage() {
                       <span className="text-muted-foreground">
                         Distributed {formatDate(assignment.distributedAt)}
                       </span>
+                      {assignment.dueDate && (() => {
+                        const now = new Date();
+                        const due = new Date(assignment.dueDate);
+                        const diffMs = due.getTime() - now.getTime();
+                        const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+                        const isOverdue = diffDays < 0;
+                        const isDueSoon = diffDays >= 0 && diffDays <= 3;
+
+                        return (
+                          <span className={`flex items-center gap-1 text-xs font-medium ${isOverdue ? "text-red-500" : isDueSoon ? "text-amber-500" : "text-muted-foreground"}`}>
+                            {isOverdue ? (
+                              <AlertTriangle className="size-3" />
+                            ) : (
+                              <Calendar className="size-3" />
+                            )}
+                            {isOverdue
+                              ? `Overdue by ${Math.abs(diffDays)} day${Math.abs(diffDays) !== 1 ? "s" : ""}`
+                              : diffDays === 0
+                                ? "Due today"
+                                : `${diffDays} day${diffDays !== 1 ? "s" : ""} remaining`}
+                            <Clock className="size-3 ml-0.5" />
+                            {due.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                          </span>
+                        );
+                      })()}
                     </CardDescription>
                     {assignment.description && (
                       <p className="text-xs text-muted-foreground mt-1">{assignment.description}</p>
