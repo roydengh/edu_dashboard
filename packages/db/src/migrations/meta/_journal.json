@@ -1,68 +1,12 @@
 {
   "version": "7",
-  "dialect": "sqlite",
+  "dialect": "postgresql",
   "entries": [
     {
       "idx": 0,
-      "version": "6",
-      "when": 1776719723546,
-      "tag": "0000_motionless_blue_marvel",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "6",
-      "when": 1776902162612,
-      "tag": "0001_cheerful_ben_parker",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "6",
-      "when": 1777070524722,
-      "tag": "0002_thankful_dagger",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "6",
-      "when": 1777113630730,
-      "tag": "0003_gifted_diamondback",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "6",
-      "when": 1777204511272,
-      "tag": "0004_marvelous_smasher",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "6",
-      "when": 1777291480877,
-      "tag": "0005_good_meteorite",
-      "breakpoints": true
-    },
-    {
-      "idx": 6,
-      "version": "6",
-      "when": 1777551113186,
-      "tag": "0006_smiling_paibok",
-      "breakpoints": true
-    },
-    {
-      "idx": 7,
-      "version": "6",
-      "when": 1777584451756,
-      "tag": "0007_lying_rhino",
-      "breakpoints": true
-    },
-    {
-      "idx": 8,
-      "version": "6",
-      "when": 1778020714369,
-      "tag": "0008_familiar_guardian",
+      "version": "7",
+      "when": 1778931157455,
+      "tag": "0000_mature_joystick",
       "breakpoints": true
     }
   ]

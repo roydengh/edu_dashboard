@@ -1,1 +1,0 @@
-ALTER TABLE `announcements` ADD `teacher_name` text;

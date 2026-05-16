@@ -1,13 +1,11 @@
-import { createClient } from "@libsql/client";
 import { env } from "@my-better-t-app/env/server";
-import { drizzle } from "drizzle-orm/libsql";
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
 
 import * as schema from "./schema";
 
 export function createDb() {
-  const client = createClient({
-    url: env.DATABASE_URL,
-  });
+  const client = postgres(env.DATABASE_URL);
 
   return drizzle({ client, schema });
 }

@@ -15,8 +15,8 @@
       "react": "^19.2.3",
       "react-dom": "^19.2.3",
       "sonner": "^2.0.5",
-      "@libsql/client": "0.15.15",
-      "libsql": "0.5.22",
+      "postgres": "^3.4.7",
+      "drizzle-orm": "^0.45.1",
       "@types/react": "^19.2.10",
       "@types/react-dom": "^19.2.3",
       "tailwindcss": "^4.1.18"
@@ -31,8 +31,7 @@
     "db:push": "turbo -F @my-better-t-app/db db:push",
     "db:studio": "turbo -F @my-better-t-app/db db:studio",
     "db:generate": "turbo -F @my-better-t-app/db db:generate",
-    "db:migrate": "turbo -F @my-better-t-app/db db:migrate",
-    "db:local": "turbo -F @my-better-t-app/db db:local"
+    "db:migrate": "turbo -F @my-better-t-app/db db:migrate"
   },
   "dependencies": {
     "@my-better-t-app/env": "workspace:*",

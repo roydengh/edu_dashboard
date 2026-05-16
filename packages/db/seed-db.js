@@ -1,10 +1,8 @@
-import { createClient } from "@libsql/client";
-import { drizzle } from "drizzle-orm/libsql";
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
 import * as schema from "./src/schema/index.js";
 
-const client = createClient({
-  url: "file:C:/Users/Royden/Documents/Coding/ap2/local.db",
-});
+const client = postgres("postgresql://postgres:9876@localhost:5432/ap2_dev");
 
 const db = drizzle({ client, schema });
 
