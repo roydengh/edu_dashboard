@@ -72,11 +72,11 @@ export async function createFileEntry(
 
   let folderPath = "";
   if (folderId) {
-    const folder = await db.select().from(folders).where(eq(folders.id, folderId)).get();
+    const [folder] = await db.select().from(folders).where(eq(folders.id, folderId));
     if (folder) {
       folderPath = folder.name;
       if (folder.parentId) {
-        const parentFolder = await db.select().from(folders).where(eq(folders.id, folder.parentId)).get();
+        const [parentFolder] = await db.select().from(folders).where(eq(folders.id, folder.parentId));
         if (parentFolder) {
           folderPath = `${parentFolder.name} / ${folderPath}`;
         }
@@ -102,14 +102,14 @@ export async function createFileEntry(
 
 export async function deleteFile(id: string) {
   if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
-  const file = await db.select().from(files).where(eq(files.id, id)).get();
+  const [file] = await db.select().from(files).where(eq(files.id, id));
   if (!file) return { success: false, error: "File not found" };
 
   await db.delete(downloadLogs).where(eq(downloadLogs.fileId, id));
   await db.delete(files).where(eq(files.id, id));
 
   if (file.sharedFileId) {
-    const sharedFile = await db.select().from(sharedFiles).where(eq(sharedFiles.id, file.sharedFileId)).get();
+    const [sharedFile] = await db.select().from(sharedFiles).where(eq(sharedFiles.id, file.sharedFileId));
     if (sharedFile) {
       const newCount = Math.max(0, sharedFile.referenceCount - 1);
       if (newCount === 0) {
@@ -192,7 +192,7 @@ export async function checkAndRecordDownload(fileId: string) {
     });
   }
 
-  const file = await db.select().from(files).where(eq(files.id, fileId)).get();
+  const [file] = await db.select().from(files).where(eq(files.id, fileId));
   if (file) {
     await logActivity(
       "download",

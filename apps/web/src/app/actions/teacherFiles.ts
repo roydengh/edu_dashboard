@@ -62,7 +62,7 @@ export async function renameTeacherFolder(id: string, name: string, description?
 export async function deleteTeacherFolder(id: string) {
   if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
 
-  const folder = await db.select().from(teacherFolders).where(eq(teacherFolders.id, id)).get();
+  const [folder] = await db.select().from(teacherFolders).where(eq(teacherFolders.id, id));
   if (!folder) return { success: false, error: "Folder not found" };
 
   const childFolders = await db.select().from(teacherFolders).where(eq(teacherFolders.parentId, id));
@@ -141,7 +141,7 @@ export async function uploadTeacherFile(
 export async function deleteTeacherFile(id: string) {
   if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
 
-  const file = await db.select().from(teacherFiles).where(eq(teacherFiles.id, id)).get();
+  const [file] = await db.select().from(teacherFiles).where(eq(teacherFiles.id, id));
   if (!file) return { success: false, error: "File not found" };
 
   await db.delete(teacherFiles).where(eq(teacherFiles.id, id));

@@ -18,7 +18,7 @@ export async function GET(
 
     const { fileId } = await params;
 
-    const file = await db.select().from(teacherFiles).where(eq(teacherFiles.id, fileId)).get();
+    const [file] = await db.select().from(teacherFiles).where(eq(teacherFiles.id, fileId));
     if (!file) {
       return NextResponse.json({ error: "File not found" }, { status: 404 });
     }

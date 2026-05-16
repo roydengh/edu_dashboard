@@ -86,7 +86,7 @@ export async function createStream(key: string, name: string, icon: string, grad
 export async function deleteStream(streamId: string) {
   if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
 
-  const stream = await db.select().from(streams).where(eq(streams.id, streamId)).get();
+  const [stream] = await db.select().from(streams).where(eq(streams.id, streamId));
   if (!stream) return { success: false, error: "Stream not found" };
 
   const assignedStudents = await db
@@ -118,7 +118,7 @@ export async function deleteStream(streamId: string) {
 export async function duplicateStream(streamId: string, targetGrade: string, newName?: string) {
   if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
 
-  const sourceStream = await db.select().from(streams).where(eq(streams.id, streamId)).get();
+  const [sourceStream] = await db.select().from(streams).where(eq(streams.id, streamId));
   if (!sourceStream) return { success: false, error: "Stream not found" };
 
   const existing = await db.select().from(streams)
@@ -247,7 +247,7 @@ export async function createMultipleStreams(grade: string, streamKeys: string[])
 export async function updateStreamDetails(streamId: string, name: string, icon: string) {
   if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
 
-  const stream = await db.select().from(streams).where(eq(streams.id, streamId)).get();
+  const [stream] = await db.select().from(streams).where(eq(streams.id, streamId));
   if (!stream) return { success: false, error: "Stream not found" };
 
   await db
@@ -283,7 +283,7 @@ export async function addSubjectToStream(streamId: string, subjectName: string) 
     createdAt: new Date(),
   });
 
-  const stream = await db.select().from(streams).where(eq(streams.id, streamId)).get();
+  const [stream] = await db.select().from(streams).where(eq(streams.id, streamId));
   if (stream) {
     await createSubjectFoldersForStream(streamId, stream.grade, [subjectName]);
   }
@@ -320,7 +320,7 @@ export async function bulkAddSubjectsToStream(streamId: string, subjectNames: st
   }
 
   if (newlyAdded.length > 0) {
-    const stream = await db.select().from(streams).where(eq(streams.id, streamId)).get();
+    const [stream] = await db.select().from(streams).where(eq(streams.id, streamId));
     if (stream) {
       await createSubjectFoldersForStream(streamId, stream.grade, newlyAdded);
     }
@@ -340,7 +340,7 @@ export async function removeSubjectFromStream(streamId: string, subjectName: str
 export async function bulkCopySubjectsToStreams(sourceStreamId: string, targetStreamIds: string[]) {
   if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
 
-  const sourceStream = await db.select().from(streams).where(eq(streams.id, sourceStreamId)).get();
+  const [sourceStream] = await db.select().from(streams).where(eq(streams.id, sourceStreamId));
   if (!sourceStream) return { success: false, error: "Source stream not found" };
 
   const sourceSubjects = await db
@@ -355,7 +355,7 @@ export async function bulkCopySubjectsToStreams(sourceStreamId: string, targetSt
   let copiedCount = 0;
 
   for (const targetId of targetStreamIds) {
-    const targetStream = await db.select().from(streams).where(eq(streams.id, targetId)).get();
+    const [targetStream] = await db.select().from(streams).where(eq(streams.id, targetId));
     if (!targetStream) continue;
 
     let addedCount = 0;

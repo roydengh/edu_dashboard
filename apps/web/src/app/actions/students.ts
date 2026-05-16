@@ -182,7 +182,7 @@ export async function updateStudent(
 ) {
   if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
 
-  const student = await db.select().from(students).where(eq(students.id, id)).get();
+  const [student] = await db.select().from(students).where(eq(students.id, id));
   if (!student) return { success: false, error: "Student not found" };
 
   const newGrade = updates.grade || student.grade;
@@ -218,7 +218,7 @@ export async function updateStudent(
 export async function deleteStudent(id: string) {
   if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
 
-  const student = await db.select().from(students).where(eq(students.id, id)).get();
+  const [student] = await db.select().from(students).where(eq(students.id, id));
   if (!student) return { success: false, error: "Student not found" };
 
   await db.delete(students).where(eq(students.id, id));

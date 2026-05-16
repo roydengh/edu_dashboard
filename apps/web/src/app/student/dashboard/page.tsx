@@ -15,7 +15,7 @@ import {
   DialogFooter,
   DialogClose,
 } from "@my-better-t-app/ui/components/dialog";
-import { FolderIcon, FileIcon, ArrowLeft, Upload, Download, LogOut } from "lucide-react";
+import { FolderIcon, FileIcon, ArrowLeft, Upload, Download, LogOut, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { getFolders } from "@/app/actions/folders";
 import { getFilesForStudent } from "@/app/actions/files";
@@ -23,6 +23,7 @@ import { seedIfEmpty } from "@/app/actions/seed";
 import { getStreams, type StreamWithSubjects } from "@/app/actions/streams";
 import { getAnnouncements, dismissAnnouncement, type Announcement } from "@/app/actions/announcements";
 import { getStudentSession, logoutStudent } from "@/app/actions/auth";
+import { checkFolderAssignmentStatus, type FolderAssignmentStatus } from "@/app/actions/sharedFiles";
 import { AnnouncementBanner } from "@/components/announcement-banner";
 
 type Folder = { id: string; name: string; parentId: string | null; grade: string; createdAt: Date; updatedAt: Date };
@@ -44,6 +45,7 @@ export default function StudentDashboardPage() {
   const [uploading, setUploading] = useState(false);
   const [streamsData, setStreamsData] = useState<StreamWithSubjects[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [assignmentStatus, setAssignmentStatus] = useState<FolderAssignmentStatus | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -74,18 +76,20 @@ export default function StudentDashboardPage() {
 
   const isLeafFolder = folders.length === 0;
   const isDeepEnough = folderPath.length >= 2;
-  const canUpload = isLeafFolder && isDeepEnough;
+  const canUpload = isLeafFolder && isDeepEnough && !assignmentStatus?.isClosed;
 
   const loadContent = useCallback(async (folderId: string | null) => {
     if (!session) return;
     setLoading(true);
     try {
-      const [folderList, fileList] = await Promise.all([
+      const [folderList, fileList, status] = await Promise.all([
         getFolders(folderId, session.grade),
         getFilesForStudent(folderId, session.username),
+        folderId ? checkFolderAssignmentStatus(folderId) : Promise.resolve(null),
       ]);
       setFolders(folderList as Folder[]);
       setFiles(fileList as FileItem[]);
+      setAssignmentStatus(status);
     } catch {
       toast.error("Failed to load content");
     }
@@ -153,7 +157,8 @@ export default function StudentDashboardPage() {
         setUploadFile(null);
         loadContent(currentFolderId);
       } else {
-        toast.error("Upload failed");
+        const data = await res.json().catch(() => null);
+        toast.error(data?.error || "Upload failed");
       }
     } catch {
       toast.error("Upload failed");
@@ -258,6 +263,12 @@ export default function StudentDashboardPage() {
               </DialogContent>
             </Dialog>
           )}
+          {isLeafFolder && isDeepEnough && assignmentStatus?.isClosed && (
+            <div className="flex items-center gap-2 px-3 py-1.5 bg-red-500/10 text-red-500 border border-red-500/20 rounded-lg text-sm font-medium">
+              <Lock className="size-4" />
+              Submissions closed{assignmentStatus.reason ? ` — ${assignmentStatus.reason}` : ""}
+            </div>
+          )}
           <Button variant="ghost" size="sm" onClick={handleLogout} className="min-h-[44px] text-muted-foreground">
             <LogOut className="size-4" /> Logout
           </Button>
@@ -352,6 +363,9 @@ export default function StudentDashboardPage() {
             <p className="text-sm">This folder is empty</p>
             {canUpload && (
               <p className="text-xs mt-1">Click "Submit File" to upload your work here.</p>
+            )}
+            {isLeafFolder && isDeepEnough && assignmentStatus?.isClosed && (
+              <p className="text-xs mt-1 text-red-500">Submissions are closed for this project.</p>
             )}
           </div>
         )}

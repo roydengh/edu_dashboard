@@ -82,11 +82,10 @@ export async function getStreamsWithSubject(grade: string, subject: string): Pro
 export async function getSubFoldersForSubject(grade: string, subject: string): Promise<string[]> {
   if (!(await checkTeacherAuth())) return [];
 
-  const subjectFolder = await db
+  const [subjectFolder] = await db
     .select()
     .from(folders)
-    .where(and(eq(folders.grade, grade), isNull(folders.parentId), eq(folders.name, subject)))
-    .get();
+    .where(and(eq(folders.grade, grade), isNull(folders.parentId), eq(folders.name, subject)));
 
   if (!subjectFolder) return [];
 
@@ -163,11 +162,10 @@ export async function distributeFile(
   let targetFolderId = subjectFolderId;
 
   if (subFolder) {
-    const existingSubFolder = await db
+    const [existingSubFolder] = await db
       .select()
       .from(folders)
-      .where(and(eq(folders.parentId, subjectFolderId), eq(folders.name, subFolder)))
-      .get();
+      .where(and(eq(folders.parentId, subjectFolderId), eq(folders.name, subFolder)));
 
     if (existingSubFolder) {
       targetFolderId = existingSubFolder.id;
@@ -239,7 +237,7 @@ export async function getDistributedFiles(grade?: string): Promise<DistributedFi
 export async function deleteDistributedFile(sharedFileId: string): Promise<{ success: boolean; error?: string }> {
   if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
 
-  const sharedFile = await db.select().from(sharedFiles).where(eq(sharedFiles.id, sharedFileId)).get();
+  const [sharedFile] = await db.select().from(sharedFiles).where(eq(sharedFiles.id, sharedFileId));
   if (!sharedFile) return { success: false, error: "Shared file not found" };
 
   const linkedFiles = await db.select().from(files).where(eq(files.sharedFileId, sharedFileId));
@@ -288,6 +286,8 @@ export type AssignmentSubmission = {
   description: string | null;
   category: string | null;
   dueDate: Date | null;
+  closed: boolean;
+  closedReason: string | null;
   distributedAt: Date;
   streams: SubmissionStream[];
 };
@@ -310,28 +310,22 @@ export async function getAssignmentSubmissions(): Promise<AssignmentSubmission[]
   const results: AssignmentSubmission[] = [];
 
   for (const assignment of assignments) {
-    const linkedFile = await db
+    const linkedFiles = await db
       .select()
       .from(files)
       .where(eq(files.sharedFileId, assignment.id))
-      .limit(1)
-      .get();
+      .limit(1);
 
     let targetFolderId: string | null = null;
 
-    if (linkedFile?.folderId) {
-      const folder = await db
-        .select()
-        .from(folders)
-        .where(eq(folders.id, linkedFile.folderId))
-        .get();
+    if (linkedFiles[0]?.folderId) {
+        const [folder] = await db
+          .select()
+          .from(folders)
+          .where(eq(folders.id, linkedFiles[0].folderId));
 
       if (folder) {
-        if (folder.parentId) {
-          targetFolderId = folder.id;
-        } else {
-          targetFolderId = folder.id;
-        }
+        targetFolderId = folder.id;
       }
     }
 
@@ -401,6 +395,28 @@ export async function getAssignmentSubmissions(): Promise<AssignmentSubmission[]
       });
     }
 
+    const totalStudents = streamData.reduce((sum, s) => sum + s.totalStudents, 0);
+    const totalSubmitted = streamData.reduce((sum, s) => sum + s.submittedCount, 0);
+    const isPastDue = assignment.dueDate ? new Date() > new Date(assignment.dueDate) : false;
+    const allSubmitted = totalStudents > 0 && totalSubmitted >= totalStudents;
+
+    let closedReason: string | null = null;
+    if (assignment.closed) {
+      closedReason = "Manually closed";
+    } else if (allSubmitted) {
+      closedReason = "All students submitted";
+      await db
+        .update(sharedFiles)
+        .set({ closed: true })
+        .where(eq(sharedFiles.id, assignment.id));
+    } else if (isPastDue) {
+      closedReason = "Due date passed";
+      await db
+        .update(sharedFiles)
+        .set({ closed: true })
+        .where(eq(sharedFiles.id, assignment.id));
+    }
+
     results.push({
       sharedFileId: assignment.id,
       fileName: assignment.originalName,
@@ -409,10 +425,102 @@ export async function getAssignmentSubmissions(): Promise<AssignmentSubmission[]
       description: assignment.description,
       category: assignment.category,
       dueDate: assignment.dueDate,
+      closed: assignment.closed || allSubmitted || isPastDue,
+      closedReason,
       distributedAt: assignment.createdAt,
       streams: streamData,
     });
   }
 
   return results;
+}
+
+export type FolderAssignmentStatus = {
+  isClosed: boolean;
+  reason: string | null;
+  dueDate: Date | null;
+  assignmentName: string | null;
+};
+
+export async function checkFolderAssignmentStatus(folderId: string | null): Promise<FolderAssignmentStatus> {
+  if (!folderId) {
+    return { isClosed: false, reason: null, dueDate: null, assignmentName: null };
+  }
+
+  const distributedFile = await db
+    .select()
+    .from(files)
+    .where(and(eq(files.folderId, folderId), isNotNull(files.sharedFileId)))
+    .limit(1);
+
+  if (!distributedFile[0]?.sharedFileId) {
+    return { isClosed: false, reason: null, dueDate: null, assignmentName: null };
+  }
+
+  const [assignment] = await db
+    .select()
+    .from(sharedFiles)
+    .where(eq(sharedFiles.id, distributedFile[0].sharedFileId));
+
+  if (!assignment) {
+    return { isClosed: false, reason: null, dueDate: null, assignmentName: null };
+  }
+
+  if (!assignment.category || !assignment.dueDate) {
+    return { isClosed: false, reason: null, dueDate: assignment.dueDate, assignmentName: assignment.originalName };
+  }
+
+  if (assignment.closed) {
+    return { isClosed: true, reason: "Project closed", dueDate: assignment.dueDate, assignmentName: assignment.originalName };
+  }
+
+  const isPastDue = new Date() > new Date(assignment.dueDate);
+  if (isPastDue) {
+    await db
+      .update(sharedFiles)
+      .set({ closed: true })
+      .where(eq(sharedFiles.id, assignment.id));
+    return { isClosed: true, reason: "Due date passed", dueDate: assignment.dueDate, assignmentName: assignment.originalName };
+  }
+
+  const allStreams = await db.select().from(streams);
+  const allStreamSubjects = await db.select().from(streamSubjects);
+  const allStudents = await db.select().from(students);
+
+  const gradeStreams = allStreams.filter((s) => s.grade === assignment.grade);
+  const streamIdsWithSubject = new Set(
+    allStreamSubjects
+      .filter((ss) =>
+        gradeStreams.map((s) => s.id).includes(ss.streamId) &&
+        ss.subjectName === assignment.subject
+      )
+      .map((ss) => ss.streamId)
+  );
+
+  const relevantStreams = gradeStreams.filter((s) => streamIdsWithSubject.has(s.id));
+  const totalStudents = allStudents.filter(
+    (st) => st.grade === assignment.grade && relevantStreams.some((s) => s.key === st.stream)
+  ).length;
+
+  if (totalStudents > 0) {
+    const uploads = await db
+      .select({ uploadedBy: files.uploadedBy })
+      .from(files)
+      .where(
+        and(
+          eq(files.folderId, folderId),
+          sql`${files.uploadedBy} IS NOT NULL`
+        )
+      );
+
+    if (uploads.length >= totalStudents) {
+      await db
+        .update(sharedFiles)
+        .set({ closed: true })
+        .where(eq(sharedFiles.id, assignment.id));
+      return { isClosed: true, reason: "All students submitted", dueDate: assignment.dueDate, assignmentName: assignment.originalName };
+    }
+  }
+
+  return { isClosed: false, reason: null, dueDate: assignment.dueDate, assignmentName: assignment.originalName };
 }

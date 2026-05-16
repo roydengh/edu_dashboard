@@ -1,0 +1,1 @@
+ALTER TABLE "shared_files" ADD COLUMN "closed" boolean DEFAULT false NOT NULL;

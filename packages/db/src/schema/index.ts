@@ -34,6 +34,7 @@ export const sharedFiles = pgTable("shared_files", {
   tags: text("tags"),
   category: text("category"),
   dueDate: timestamp("due_date"),
+  closed: boolean("closed").notNull().default(false),
   referenceCount: integer("reference_count").notNull().default(0),
   createdAt: timestamp("created_at").notNull().$defaultFn(() => new Date()),
 });

@@ -158,7 +158,7 @@ export async function updateAnnouncement(id: string, data: UpdateAnnouncementDat
 export async function deleteAnnouncement(id: string) {
   if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
 
-  const announcement = await db.select().from(announcements).where(eq(announcements.id, id)).get();
+  const [announcement] = await db.select().from(announcements).where(eq(announcements.id, id));
   if (!announcement) return { success: false, error: "Announcement not found" };
 
   await db.delete(announcements).where(eq(announcements.id, id));
@@ -214,7 +214,7 @@ export async function dismissAnnouncement(announcementId: string) {
     dismissedAt: new Date(),
   });
 
-  const announcement = await db.select().from(announcements).where(eq(announcements.id, announcementId)).get();
+  const [announcement] = await db.select().from(announcements).where(eq(announcements.id, announcementId));
   if (announcement) {
     await logActivity(
       "announcement_dismissed",

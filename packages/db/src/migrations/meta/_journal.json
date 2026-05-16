@@ -8,6 +8,13 @@
       "when": 1778931157455,
       "tag": "0000_mature_joystick",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1778934247354,
+      "tag": "0001_talented_dragon_man",
+      "breakpoints": true
     }
   ]
 }

@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { writeFile, mkdir } from "fs/promises";
 import { join } from "path";
-import { eq } from "drizzle-orm";
+import { eq, and, isNotNull } from "drizzle-orm";
 import { db } from "@my-better-t-app/db";
-import { folders } from "@my-better-t-app/db/schema";
+import { folders, files, sharedFiles } from "@my-better-t-app/db/schema";
 import { createFileEntry } from "@/app/actions/files";
 import { checkTeacherAuth, getStudentSession } from "@/app/actions/auth";
 
@@ -103,6 +103,29 @@ export async function POST(request: NextRequest) {
             { error: "Students can only upload files into subfolders (Homeworks, Assignments, or Projects)" },
             { status: 403 },
           );
+        }
+
+        const distributedFile = await db
+          .select()
+          .from(files)
+          .where(and(eq(files.folderId, folderId), isNotNull(files.sharedFileId)))
+          .limit(1);
+
+        if (distributedFile[0]?.sharedFileId) {
+          const [assignment] = await db
+            .select()
+            .from(sharedFiles)
+            .where(eq(sharedFiles.id, distributedFile[0].sharedFileId));
+
+          if (assignment && assignment.category && assignment.dueDate) {
+            const isPastDue = new Date() > new Date(assignment.dueDate);
+            if (assignment.closed || isPastDue) {
+              return NextResponse.json(
+                { error: "Submissions are closed for this project. The due date has passed." },
+                { status: 403 },
+              );
+            }
+          }
         }
       }
     }

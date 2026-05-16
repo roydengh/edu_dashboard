@@ -26,6 +26,8 @@ import {
   Clock,
   AlertTriangle,
   Tag,
+  Lock,
+  CheckCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -300,8 +302,22 @@ export default function SubmissionsPage() {
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1 min-w-0">
                     <CardTitle className="flex items-center gap-2 text-lg">
-                      <ClipboardCheck className="size-5 text-emerald-500 shrink-0" />
+                      {assignment.closed ? (
+                        <Lock className="size-5 text-red-500 shrink-0" />
+                      ) : (
+                        <ClipboardCheck className="size-5 text-emerald-500 shrink-0" />
+                      )}
                       <span className="truncate">{assignment.fileName}</span>
+                      {assignment.closed && (
+                        <span className="flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-red-500/15 text-red-500 rounded-[100px]">
+                          <Lock className="size-3" /> Closed
+                        </span>
+                      )}
+                      {overallPct === 100 && !assignment.closed && (
+                        <span className="flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-500 rounded-[100px]">
+                          <CheckCircle className="size-3" /> Complete
+                        </span>
+                      )}
                     </CardTitle>
                     <CardDescription className="flex items-center gap-3 mt-1.5 flex-wrap">
                       {assignment.category && (
@@ -343,6 +359,11 @@ export default function SubmissionsPage() {
                           </span>
                         );
                       })()}
+                      {assignment.closed && assignment.closedReason && (
+                        <span className="flex items-center gap-1 text-xs font-medium text-red-500">
+                          <Lock className="size-3" /> {assignment.closedReason}
+                        </span>
+                      )}
                     </CardDescription>
                     {assignment.description && (
                       <p className="text-xs text-muted-foreground mt-1">{assignment.description}</p>

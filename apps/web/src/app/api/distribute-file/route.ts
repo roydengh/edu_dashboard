@@ -107,7 +107,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "Source file information is required" }, { status: 400 });
       }
 
-      const teacherFile = await db.select().from(teacherFiles).where(eq(teacherFiles.id, sourceFileId)).get();
+      const [teacherFile] = await db.select().from(teacherFiles).where(eq(teacherFiles.id, sourceFileId));
       if (teacherFile?.tags) {
         fileTags = teacherFile.tags;
       } else if (clientTags) {

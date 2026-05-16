@@ -82,7 +82,7 @@ export async function createFolder(name: string, parentId: string | null, grade?
   
   let folderGrade = grade;
   if (!folderGrade && parentId) {
-    const parent = await db.select().from(folders).where(eq(folders.id, parentId)).get();
+    const [parent] = await db.select().from(folders).where(eq(folders.id, parentId));
     if (parent) {
       folderGrade = parent.grade;
     }
@@ -103,7 +103,7 @@ export async function createFolder(name: string, parentId: string | null, grade?
 
   let parentName = "";
   if (parentId) {
-    const parent = await db.select().from(folders).where(eq(folders.id, parentId)).get();
+    const [parent] = await db.select().from(folders).where(eq(folders.id, parentId));
     if (parent) {
       parentName = parent.name;
     }
@@ -148,7 +148,7 @@ async function deleteFilesInFolder(folderId: string) {
 export async function deleteFolder(id: string) {
   if (!(await checkTeacherAuth())) return { error: "Unauthorized" };
 
-  const folder = await db.select().from(folders).where(eq(folders.id, id)).get();
+  const [folder] = await db.select().from(folders).where(eq(folders.id, id));
   if (!folder) return { error: "Folder not found" };
 
   const childFolders = await db.select().from(folders).where(eq(folders.parentId, id));
