@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@my-better-t-app/db";
 import { teacherFiles } from "@my-better-t-app/db/schema";
-import { checkTeacherAuth } from "@/app/actions/auth";
+import { getCurrentTeacher } from "@/lib/identity";
 import { readFile } from "fs/promises";
 import { join } from "path";
 
@@ -11,8 +11,8 @@ export async function GET(
   { params }: { params: Promise<{ fileId: string }> },
 ) {
   try {
-    const isAuth = await checkTeacherAuth();
-    if (!isAuth) {
+    const teacher = await getCurrentTeacher();
+    if (!teacher) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 

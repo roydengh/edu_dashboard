@@ -153,6 +153,22 @@ export const studentSessions = pgTable("student_sessions", {
   createdAt: timestamp("created_at").notNull().$defaultFn(() => new Date()),
 });
 
+export const teachers = pgTable("teachers", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  username: text("username").notNull().unique(),
+  name: text("name").notNull(),
+  passwordHash: text("password_hash").notNull(),
+  createdAt: timestamp("created_at").notNull().$defaultFn(() => new Date()),
+});
+
+export const teacherSessions = pgTable("teacher_sessions", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  teacherId: text("teacher_id").notNull().references(() => teachers.id, { onDelete: "cascade" }),
+  sessionToken: text("session_token").notNull().unique(),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").notNull().$defaultFn(() => new Date()),
+});
+
 export const teacherFolders = pgTable("teacher_folders", {
   id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
   name: text("name").notNull(),

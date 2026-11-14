@@ -6,7 +6,7 @@ import { eq, and, isNotNull } from "drizzle-orm";
 import { db } from "@my-better-t-app/db";
 import { folders, files, sharedFiles } from "@my-better-t-app/db/schema";
 import { createFileEntry } from "@/app/actions/files";
-import { checkTeacherAuth, getStudentSession } from "@/app/actions/auth";
+import { getCurrentTeacher, getCurrentStudent, type StudentIdentity } from "@/lib/identity";
 
 function sanitizeFilename(input: string): string {
   return input.toLowerCase().replace(/[^a-z0-9]/g, "_").replace(/_+/g, "_").replace(/^_|_$/g, "");
@@ -78,15 +78,15 @@ export async function POST(request: NextRequest) {
     }
 
     if (uploaderRole === "teacher") {
-      const isAuth = await checkTeacherAuth();
-      if (!isAuth) {
+      const teacher = await getCurrentTeacher();
+      if (!teacher) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
       }
     }
 
-    let studentSession: Awaited<ReturnType<typeof getStudentSession>> = null;
+    let studentSession: StudentIdentity | null = null;
     if (uploaderRole === "student") {
-      studentSession = await getStudentSession();
+      studentSession = await getCurrentStudent();
       if (!studentSession) {
         return NextResponse.json({ error: "Student session not found. Please login again." }, { status: 401 });
       }

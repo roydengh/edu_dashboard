@@ -4,8 +4,7 @@ import { db } from "@my-better-t-app/db";
 import { announcements, dismissedAnnouncements } from "@my-better-t-app/db/schema";
 import { eq, and, isNull, or, gt, lt, desc, not } from "drizzle-orm";
 import { randomUUID } from "crypto";
-import { cookies } from "next/headers";
-import { checkTeacherAuth } from "@/app/actions/auth";
+import { teacherAction, getOrCreateDeviceSessionId } from "@/lib/identity";
 import { logActivity } from "./activity";
 
 export type Announcement = {
@@ -57,17 +56,7 @@ export async function getAnnouncements(grade?: string): Promise<Announcement[]> 
     .where(and(...conditions))
     .orderBy(desc(announcements.createdAt));
 
-  const cookieStore = await cookies();
-  let sessionId = cookieStore.get("session_id")?.value;
-
-  if (!sessionId) {
-    sessionId = randomUUID();
-    cookieStore.set("session_id", sessionId, {
-      httpOnly: true,
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24,
-    });
-  }
+  const sessionId = await getOrCreateDeviceSessionId();
 
   const dismissedIds = await db
     .select({ announcementId: dismissedAnnouncements.announcementId })
@@ -83,9 +72,7 @@ export async function getAllAnnouncements(): Promise<Announcement[]> {
   return db.select().from(announcements).orderBy(announcements.createdAt);
 }
 
-export async function createAnnouncement(data: CreateAnnouncementData) {
-  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
-
+export const createAnnouncement = teacherAction(async (_teacher, data: CreateAnnouncementData) => {
   if (!data.teacherName?.trim()) {
     return { success: false, error: "Teacher name is required" };
   }
@@ -103,25 +90,20 @@ export async function createAnnouncement(data: CreateAnnouncementData) {
     updatedAt: new Date(),
   });
 
-  await logActivity(
-    "announcement_created",
-    "teacher",
-    data.teacherName.trim(),
-    {
+  await logActivity("announcement_created", {
+    metadata: {
       announcementId: id,
       announcementTitle: data.title,
       targetGrade: data.targetGrade,
       priority: data.priority,
     },
-    data.targetGrade,
-  );
+    grade: data.targetGrade,
+  });
 
   return { success: true, id };
-}
+});
 
-export async function updateAnnouncement(id: string, data: UpdateAnnouncementData) {
-  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
-
+export const updateAnnouncement = teacherAction(async (_teacher, id: string, data: UpdateAnnouncementData) => {
   if (!data.teacherName?.trim()) {
     return { success: false, error: "Teacher name is required" };
   }
@@ -139,72 +121,54 @@ export async function updateAnnouncement(id: string, data: UpdateAnnouncementDat
     })
     .where(eq(announcements.id, id));
 
-  await logActivity(
-    "announcement_updated",
-    "teacher",
-    data.teacherName.trim(),
-    {
+  await logActivity("announcement_updated", {
+    metadata: {
       announcementId: id,
       announcementTitle: data.title,
       targetGrade: data.targetGrade,
       priority: data.priority,
     },
-    data.targetGrade,
-  );
+    grade: data.targetGrade,
+  });
 
   return { success: true };
-}
+});
 
-export async function deleteAnnouncement(id: string) {
-  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
-
+export const deleteAnnouncement = teacherAction(async (_teacher, id: string) => {
   const [announcement] = await db.select().from(announcements).where(eq(announcements.id, id));
   if (!announcement) return { success: false, error: "Announcement not found" };
 
   await db.delete(announcements).where(eq(announcements.id, id));
 
-  await logActivity(
-    "announcement_deleted",
-    "teacher",
-    announcement.teacherName || "Teacher",
-    {
+  await logActivity("announcement_deleted", {
+    metadata: {
       announcementId: id,
       announcementTitle: announcement.title,
       targetGrade: announcement.targetGrade,
       priority: announcement.priority,
     },
-    announcement.targetGrade,
-  );
+    grade: announcement.targetGrade,
+  });
 
   return { success: true };
-}
+});
 
 export async function dismissAnnouncement(announcementId: string) {
-  const cookieStore = await cookies();
-  let sessionId = cookieStore.get("session_id")?.value;
+  const sessionId = await getOrCreateDeviceSessionId();
 
-  if (!sessionId) {
-    sessionId = randomUUID();
-    cookieStore.set("session_id", sessionId, {
-      httpOnly: true,
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24, // 24 hours
-    });
-  } else {
-    const existing = await db
-      .select()
-      .from(dismissedAnnouncements)
-      .where(
-        and(
-          eq(dismissedAnnouncements.announcementId, announcementId),
-          eq(dismissedAnnouncements.sessionId, sessionId)
-        )
+  const existing = await db
+    .select()
+    .from(dismissedAnnouncements)
+    .where(
+      and(
+        eq(dismissedAnnouncements.announcementId, announcementId),
+        eq(dismissedAnnouncements.sessionId, sessionId)
       )
-      .limit(1);
+    )
+    .limit(1);
 
-    if (existing.length > 0) {
-      return { success: true, sessionId };
-    }
+  if (existing.length > 0) {
+    return { success: true, sessionId };
   }
 
   await db.insert(dismissedAnnouncements).values({
@@ -216,16 +180,15 @@ export async function dismissAnnouncement(announcementId: string) {
 
   const [announcement] = await db.select().from(announcements).where(eq(announcements.id, announcementId));
   if (announcement) {
-    await logActivity(
-      "announcement_dismissed",
-      "student",
-      sessionId,
-      {
+    await logActivity("announcement_dismissed", {
+      userRole: "student",
+      userId: sessionId,
+      metadata: {
         announcementId,
         announcementTitle: announcement.title,
       },
-      announcement.targetGrade,
-    );
+      grade: announcement.targetGrade,
+    });
   }
 
   return { success: true, sessionId };
@@ -249,16 +212,14 @@ export async function getArchivedAnnouncements(): Promise<Announcement[]> {
     .orderBy(desc(announcements.expiresAt));
 }
 
-export async function restoreAnnouncement(id: string, newExpiryDate: Date) {
-  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
-
+export const restoreAnnouncement = teacherAction(async (_teacher, id: string, newExpiryDate: Date) => {
   await db
     .update(announcements)
     .set({ expiresAt: newExpiryDate, updatedAt: new Date() })
     .where(eq(announcements.id, id));
 
   return { success: true };
-}
+});
 
 export async function getAnnouncementById(id: string): Promise<Announcement | null> {
   const result = await db.select().from(announcements).where(eq(announcements.id, id)).limit(1);

@@ -2,8 +2,8 @@
 
 import { db } from "@my-better-t-app/db";
 import { students, streams, streamSubjects } from "@my-better-t-app/db/schema";
-import { eq, count, and } from "drizzle-orm";
-import { checkTeacherAuth } from "@/app/actions/auth";
+import { eq, and } from "drizzle-orm";
+import { teacherQuery } from "@/lib/identity";
 
 export type GradeStatistics = {
   grade: string;
@@ -19,9 +19,7 @@ export type GradeStatistics = {
   }[];
 };
 
-export async function getGradeStatistics(): Promise<GradeStatistics[]> {
-  if (!(await checkTeacherAuth())) return [];
-
+export const getGradeStatistics = teacherQuery(async (): Promise<GradeStatistics[]> => {
   const grades = ["10", "11", "12"];
   const result: GradeStatistics[] = [];
 
@@ -69,23 +67,20 @@ export async function getGradeStatistics(): Promise<GradeStatistics[]> {
   }
 
   return result;
-}
+}, []);
 
-export async function getTotalStudentCount(): Promise<number> {
-  if (!(await checkTeacherAuth())) return 0;
+export const getTotalStudentCount = teacherQuery(async (): Promise<number> => {
   const result = await db.select().from(students);
   return result.length;
-}
+}, 0);
 
-export async function getTotalStreamCount(): Promise<number> {
-  if (!(await checkTeacherAuth())) return 0;
+export const getTotalStreamCount = teacherQuery(async (): Promise<number> => {
   const result = await db.select().from(streams);
   return result.length;
-}
+}, 0);
 
-export async function getActiveAnnouncementCount(): Promise<number> {
-  if (!(await checkTeacherAuth())) return 0;
+export const getActiveAnnouncementCount = teacherQuery(async (): Promise<number> => {
   const { getActiveAnnouncements } = await import("./announcements");
   const announcements = await getActiveAnnouncements();
   return announcements.length;
-}
+}, 0);

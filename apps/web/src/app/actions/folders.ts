@@ -6,7 +6,7 @@ import { folders, files, downloadLogs } from "@my-better-t-app/db/schema";
 import { randomUUID } from "crypto";
 import { unlink } from "fs/promises";
 import { join } from "path";
-import { checkTeacherAuth } from "@/app/actions/auth";
+import { teacherAction } from "@/lib/identity";
 import { logActivity } from "./activity";
 
 const SUBJECT_SUBFOLDERS = ["Homeworks", "Assignments", "Projects"];
@@ -76,10 +76,9 @@ export async function getAllFolders() {
   return db.select().from(folders).orderBy(folders.name);
 }
 
-export async function createFolder(name: string, parentId: string | null, grade?: string) {
-  if (!(await checkTeacherAuth())) return { error: "Unauthorized" };
+export const createFolder = teacherAction(async (_teacher, name: string, parentId: string | null, grade?: string) => {
   const id = randomUUID();
-  
+
   let folderGrade = grade;
   if (!folderGrade && parentId) {
     const [parent] = await db.select().from(folders).where(eq(folders.id, parentId));
@@ -87,11 +86,11 @@ export async function createFolder(name: string, parentId: string | null, grade?
       folderGrade = parent.grade;
     }
   }
-  
+
   if (!folderGrade) {
-    return { error: "Grade is required" };
+    return { success: false, error: "Grade is required" };
   }
-  
+
   await db.insert(folders).values({
     id,
     name,
@@ -109,26 +108,22 @@ export async function createFolder(name: string, parentId: string | null, grade?
     }
   }
 
-  await logActivity(
-    "folder_created",
-    "teacher",
-    "Teacher",
-    {
+  await logActivity("folder_created", {
+    metadata: {
       folderId: id,
       folderName: name,
       parentId,
       parentName,
     },
-  );
+  });
 
-  return { id, name };
-}
+  return { success: true, id, name };
+});
 
-export async function renameFolder(id: string, name: string) {
-  if (!(await checkTeacherAuth())) return { error: "Unauthorized" };
+export const renameFolder = teacherAction(async (_teacher, id: string, name: string) => {
   await db.update(folders).set({ name, updatedAt: new Date() }).where(eq(folders.id, id));
   return { success: true };
-}
+});
 
 async function deleteFilesInFolder(folderId: string) {
   const filesInFolder = await db.select().from(files).where(eq(files.folderId, folderId));
@@ -145,11 +140,9 @@ async function deleteFilesInFolder(folderId: string) {
   }
 }
 
-export async function deleteFolder(id: string) {
-  if (!(await checkTeacherAuth())) return { error: "Unauthorized" };
-
+export const deleteFolder = teacherAction(async (_teacher, id: string) => {
   const [folder] = await db.select().from(folders).where(eq(folders.id, id));
-  if (!folder) return { error: "Folder not found" };
+  if (!folder) return { success: false, error: "Folder not found" };
 
   const childFolders = await db.select().from(folders).where(eq(folders.parentId, id));
   for (const child of childFolders) {
@@ -159,16 +152,13 @@ export async function deleteFolder(id: string) {
   await deleteFilesInFolder(id);
   await db.delete(folders).where(eq(folders.id, id));
 
-  await logActivity(
-    "folder_deleted",
-    "teacher",
-    "Teacher",
-    {
+  await logActivity("folder_deleted", {
+    metadata: {
       folderId: id,
       folderName: folder.name,
       parentId: folder.parentId,
     },
-  );
+  });
 
   return { success: true };
-}
+});

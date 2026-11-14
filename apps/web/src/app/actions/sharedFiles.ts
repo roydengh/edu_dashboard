@@ -4,7 +4,7 @@ import { eq, and, desc, isNull, isNotNull, sql } from "drizzle-orm";
 import { db } from "@my-better-t-app/db";
 import { sharedFiles, files, folders, streams, streamSubjects, students } from "@my-better-t-app/db/schema";
 import { randomUUID } from "crypto";
-import { checkTeacherAuth } from "@/app/actions/auth";
+import { teacherAction, teacherQuery } from "@/lib/identity";
 import { logActivity } from "./activity";
 import { unlink } from "fs/promises";
 import { join } from "path";
@@ -17,15 +17,13 @@ export type StreamInfo = {
   subjectFolderId: string | null;
 };
 
-export async function getGradesForDistribution(): Promise<string[]> {
-  if (!(await checkTeacherAuth())) return [];
+export const getGradesForDistribution = teacherQuery(async (): Promise<string[]> => {
   const allStreams = await db.select().from(streams);
   const grades = [...new Set(allStreams.map((s) => s.grade))];
   return grades.sort();
-}
+}, []);
 
-export async function getSubjectsForGrade(grade: string): Promise<string[]> {
-  if (!(await checkTeacherAuth())) return [];
+export const getSubjectsForGrade = teacherQuery(async (_teacher, grade: string): Promise<string[]> => {
   const gradeStreams = await db.select().from(streams).where(eq(streams.grade, grade));
   const streamIds = gradeStreams.map((s) => s.id);
   if (streamIds.length === 0) return [];
@@ -37,11 +35,9 @@ export async function getSubjectsForGrade(grade: string): Promise<string[]> {
       .map((s) => s.subjectName)
   )];
   return subjects.sort();
-}
+}, []);
 
-export async function getStreamsWithSubject(grade: string, subject: string): Promise<StreamInfo[]> {
-  if (!(await checkTeacherAuth())) return [];
-
+export const getStreamsWithSubject = teacherQuery(async (_teacher, grade: string, subject: string): Promise<StreamInfo[]> => {
   const gradeStreams = await db.select().from(streams).where(eq(streams.grade, grade));
   const streamIds = gradeStreams.map((s) => s.id);
 
@@ -77,11 +73,9 @@ export async function getStreamsWithSubject(grade: string, subject: string): Pro
   }
 
   return result;
-}
+}, []);
 
-export async function getSubFoldersForSubject(grade: string, subject: string): Promise<string[]> {
-  if (!(await checkTeacherAuth())) return [];
-
+export const getSubFoldersForSubject = teacherQuery(async (_teacher, grade: string, subject: string): Promise<string[]> => {
   const [subjectFolder] = await db
     .select()
     .from(folders)
@@ -95,121 +89,125 @@ export async function getSubFoldersForSubject(grade: string, subject: string): P
     .where(eq(folders.parentId, subjectFolder.id));
 
   return subFoldersList.map((f) => f.name);
-}
+}, []);
 
-export async function distributeFile(
-  physicalFileName: string,
-  originalName: string,
-  mimeType: string,
-  size: number,
-  grade: string,
-  subject: string,
-  description?: string,
-  subFolder?: string,
-  tags?: string,
-  category?: string,
-  dueDate?: Date | null,
-): Promise<{ success: boolean; error?: string; distributedCount?: number; targetStreams?: string[] }> {
-  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
-
-  const streamInfos = await getStreamsWithSubject(grade, subject);
+export const distributeFile = teacherAction(
+  async (
+    _teacher,
+    physicalFileName: string,
+    originalName: string,
+    mimeType: string,
+    size: number,
+    grade: string,
+    subject: string,
+    description?: string,
+    subFolder?: string,
+    tags?: string,
+    category?: string,
+    dueDate?: Date | null,
+  ): Promise<{ success: boolean; error?: string; distributedCount?: number; targetStreams?: string[] }> => {
+    const streamInfos = await getStreamsWithSubject(grade, subject);
   if (streamInfos.length === 0) {
     return { success: false, error: "No streams found with this subject" };
   }
 
-  const sharedFileId = randomUUID();
-  await db.insert(sharedFiles).values({
-    id: sharedFileId,
-    name: physicalFileName,
-    originalName,
-    mimeType,
-    size,
-    grade,
-    subject,
-    description: description?.trim() || null,
-    tags: tags || null,
-    category: category || null,
-    dueDate: dueDate || null,
-    referenceCount: streamInfos.length,
-    createdAt: new Date(),
-  });
+    const sharedFileId = randomUUID();
+    await db.insert(sharedFiles).values({
+      id: sharedFileId,
+      name: physicalFileName,
+      originalName,
+      mimeType,
+      size,
+      grade,
+      subject,
+      description: description?.trim() || null,
+      tags: tags || null,
+      category: category || null,
+      dueDate: dueDate || null,
+      referenceCount: streamInfos.length,
+      createdAt: new Date(),
+    });
 
-  const targetStreamKeys = streamInfos.map((s) => s.key);
+    const targetStreamKeys = streamInfos.map((s) => s.key);
 
-  let subjectFolderId = streamInfos.find((s) => s.subjectFolderId)?.subjectFolderId;
-  if (!subjectFolderId) {
-    const existingFolders = await db
-      .select()
-      .from(folders)
-      .where(and(eq(folders.grade, grade), isNull(folders.parentId)));
-    const match = existingFolders.find((f) => f.name === subject);
-    if (match) {
-      subjectFolderId = match.id;
-    } else {
-      const newFolderId = randomUUID();
-      await db.insert(folders).values({
-        id: newFolderId,
-        name: subject,
-        parentId: null,
-        grade,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      });
-      subjectFolderId = newFolderId;
+    let subjectFolderId = streamInfos.find((s) => s.subjectFolderId)?.subjectFolderId;
+    if (!subjectFolderId) {
+      const existingFolders = await db
+        .select()
+        .from(folders)
+        .where(and(eq(folders.grade, grade), isNull(folders.parentId)));
+      const match = existingFolders.find((f) => f.name === subject);
+      if (match) {
+        subjectFolderId = match.id;
+      } else {
+        const newFolderId = randomUUID();
+        await db.insert(folders).values({
+          id: newFolderId,
+          name: subject,
+          parentId: null,
+          grade,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        });
+        subjectFolderId = newFolderId;
+      }
     }
-  }
 
-  let targetFolderId = subjectFolderId;
+    let targetFolderId = subjectFolderId;
 
-  if (subFolder) {
-    const [existingSubFolder] = await db
-      .select()
-      .from(folders)
-      .where(and(eq(folders.parentId, subjectFolderId), eq(folders.name, subFolder)));
+    if (subFolder) {
+      const [existingSubFolder] = await db
+        .select()
+        .from(folders)
+        .where(and(eq(folders.parentId, subjectFolderId), eq(folders.name, subFolder)));
 
-    if (existingSubFolder) {
-      targetFolderId = existingSubFolder.id;
-    } else {
-      const newSubFolderId = randomUUID();
-      await db.insert(folders).values({
-        id: newSubFolderId,
-        name: subFolder,
-        parentId: subjectFolderId,
-        grade,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      });
-      targetFolderId = newSubFolderId;
+      if (existingSubFolder) {
+        targetFolderId = existingSubFolder.id;
+      } else {
+        const newSubFolderId = randomUUID();
+        await db.insert(folders).values({
+          id: newSubFolderId,
+          name: subFolder,
+          parentId: subjectFolderId,
+          grade,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        });
+        targetFolderId = newSubFolderId;
+      }
     }
-  }
 
-  const fileId = randomUUID();
-  await db.insert(files).values({
-    id: fileId,
-    name: physicalFileName,
-    originalName,
-    mimeType,
-    size,
-    folderId: targetFolderId,
-    uploadedBy: null,
-    description: description?.trim() || null,
-    sharedFileId,
-    createdAt: new Date(),
-  });
+    const fileId = randomUUID();
+    await db.insert(files).values({
+      id: fileId,
+      name: physicalFileName,
+      originalName,
+      mimeType,
+      size,
+      folderId: targetFolderId,
+      uploadedBy: null,
+      description: description?.trim() || null,
+      sharedFileId,
+      createdAt: new Date(),
+    });
 
-  const distributedCount = streamInfos.length;
+    const distributedCount = streamInfos.length;
 
-  await logActivity("file_distributed", "teacher", "Teacher", {
-    sharedFileId,
-    fileName: originalName,
-    grade,
-    subject,
-    distributedCount,
-    targetStreamKeys,
-  }, grade);
+    await logActivity("file_distributed", {
+      metadata: {
+        sharedFileId,
+        fileName: originalName,
+        grade,
+        subject,
+        distributedCount,
+        targetStreamKeys,
+      },
+      grade,
+    });
 
-  return { success: true, distributedCount, targetStreams: targetStreamKeys };
-}
+    return { success: true, distributedCount, targetStreams: targetStreamKeys };
+  },
+);
 
 export type DistributedFile = {
   id: string;
@@ -225,18 +223,14 @@ export type DistributedFile = {
   createdAt: Date;
 };
 
-export async function getDistributedFiles(grade?: string): Promise<DistributedFile[]> {
-  if (!(await checkTeacherAuth())) return [];
-
+export const getDistributedFiles = teacherQuery(async (_teacher, grade?: string): Promise<DistributedFile[]> => {
   if (grade) {
     return db.select().from(sharedFiles).where(eq(sharedFiles.grade, grade)).orderBy(desc(sharedFiles.createdAt));
   }
   return db.select().from(sharedFiles).orderBy(desc(sharedFiles.createdAt));
-}
+}, []);
 
-export async function deleteDistributedFile(sharedFileId: string): Promise<{ success: boolean; error?: string }> {
-  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
-
+export const deleteDistributedFile = teacherAction(async (_teacher, sharedFileId: string): Promise<{ success: boolean; error?: string }> => {
   const [sharedFile] = await db.select().from(sharedFiles).where(eq(sharedFiles.id, sharedFileId));
   if (!sharedFile) return { success: false, error: "Shared file not found" };
 
@@ -253,16 +247,19 @@ export async function deleteDistributedFile(sharedFileId: string): Promise<{ suc
     await unlink(join(uploadsDir, sharedFile.name));
   } catch {}
 
-  await logActivity("distributed_file_deleted", "teacher", "Teacher", {
-    sharedFileId,
-    fileName: sharedFile.originalName,
+  await logActivity("distributed_file_deleted", {
+    metadata: {
+      sharedFileId,
+      fileName: sharedFile.originalName,
+      grade: sharedFile.grade,
+      subject: sharedFile.subject,
+      deletedReferences: linkedFiles.length,
+    },
     grade: sharedFile.grade,
-    subject: sharedFile.subject,
-    deletedReferences: linkedFiles.length,
-  }, sharedFile.grade);
+  });
 
   return { success: true };
-}
+});
 
 export type SubmissionStudent = {
   username: string;
@@ -292,9 +289,7 @@ export type AssignmentSubmission = {
   streams: SubmissionStream[];
 };
 
-export async function getAssignmentSubmissions(): Promise<AssignmentSubmission[]> {
-  if (!(await checkTeacherAuth())) return [];
-
+export const getAssignmentSubmissions = teacherQuery(async (): Promise<AssignmentSubmission[]> => {
   const assignments = await db
     .select()
     .from(sharedFiles)
@@ -433,7 +428,7 @@ export async function getAssignmentSubmissions(): Promise<AssignmentSubmission[]
   }
 
   return results;
-}
+}, []);
 
 export type FolderAssignmentStatus = {
   isClosed: boolean;

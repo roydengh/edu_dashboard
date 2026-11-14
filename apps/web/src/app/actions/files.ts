@@ -3,9 +3,8 @@
 import { eq, isNull, and, or, sql, desc } from "drizzle-orm";
 import { db } from "@my-better-t-app/db";
 import { files, downloadLogs, folders, sharedFiles } from "@my-better-t-app/db/schema";
-import { cookies } from "next/headers";
 import { randomUUID } from "crypto";
-import { checkTeacherAuth } from "@/app/actions/auth";
+import { teacherAction, getOrCreateDeviceSessionId } from "@/lib/identity";
 import { logActivity } from "./activity";
 
 export async function getFiles(folderId: string | null) {
@@ -86,22 +85,15 @@ export async function createFileEntry(
 
   await logActivity(
     eventType,
-    isStudent ? "student" : "teacher",
-    uploadedBy,
-    {
-      fileId: id,
-      fileName: originalName,
-      filePath: folderPath,
-    },
-    grade,
-    stream,
+    isStudent
+      ? { userRole: "student", userId: uploadedBy, metadata: { fileId: id, fileName: originalName, filePath: folderPath }, grade, stream }
+      : { metadata: { fileId: id, fileName: originalName, filePath: folderPath }, grade, stream },
   );
 
   return { id };
 }
 
-export async function deleteFile(id: string) {
-  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
+export const deleteFile = teacherAction(async (_teacher, id: string) => {
   const [file] = await db.select().from(files).where(eq(files.id, id));
   if (!file) return { success: false, error: "File not found" };
 
@@ -136,28 +128,18 @@ export async function deleteFile(id: string) {
     } catch {}
   }
 
-  await logActivity(
-    "file_deleted",
-    "teacher",
-    "Teacher",
-    {
+  await logActivity("file_deleted", {
+    metadata: {
       fileId: id,
       fileName: file.originalName,
     },
-  );
+  });
 
   return { success: true };
-}
+});
 
 export async function checkAndRecordDownload(fileId: string) {
-  const cookieStore = await cookies();
-  let sessionId = cookieStore.get("session_id")?.value;
-  let shouldSetCookie = false;
-
-  if (!sessionId) {
-    sessionId = randomUUID();
-    shouldSetCookie = true;
-  }
+  const sessionId = await getOrCreateDeviceSessionId();
 
   const existing = await db
     .select()
@@ -165,14 +147,6 @@ export async function checkAndRecordDownload(fileId: string) {
     .where(and(eq(downloadLogs.fileId, fileId), eq(downloadLogs.sessionId, sessionId)));
 
   if (existing.length > 0) {
-    // Set cookie if we generated a new session ID, even if download is not allowed
-    if (shouldSetCookie) {
-      cookieStore.set("session_id", sessionId, {
-        httpOnly: true,
-        sameSite: "lax",
-        maxAge: 60 * 60 * 24, // 24 hours
-      });
-    }
     return { allowed: false, sessionId, reason: "already_downloaded" };
   }
 
@@ -183,26 +157,16 @@ export async function checkAndRecordDownload(fileId: string) {
     downloadedAt: new Date(),
   });
 
-  // Set cookie if we generated a new session ID
-  if (shouldSetCookie) {
-    cookieStore.set("session_id", sessionId, {
-      httpOnly: true,
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24, // 24 hours
-    });
-  }
-
   const [file] = await db.select().from(files).where(eq(files.id, fileId));
   if (file) {
-    await logActivity(
-      "download",
-      "student",
-      sessionId,
-      {
+    await logActivity("download", {
+      userRole: "student",
+      userId: sessionId,
+      metadata: {
         fileId,
         fileName: file.originalName,
       },
-    );
+    });
   }
 
   return { allowed: true, sessionId };

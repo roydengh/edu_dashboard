@@ -13,7 +13,7 @@ import { DashboardBreadcrumb } from "@/components/dashboard-breadcrumb";
 import { ModeToggle } from "@/components/mode-toggle";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@my-better-t-app/ui/components/sonner";
-import { logoutTeacher, checkTeacherAuth } from "@/app/actions/auth";
+import { logoutTeacher, getTeacherSession } from "@/app/actions/auth";
 import { clearAllFolders } from "@/app/actions/seed";
 import { toast } from "sonner";
 
@@ -22,8 +22,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [authed, setAuthed] = useState(false);
 
   useEffect(() => {
-    checkTeacherAuth().then((auth) => {
-      if (!auth) {
+    getTeacherSession().then((teacher) => {
+      if (!teacher) {
         router.push("/teacher");
         return;
       }

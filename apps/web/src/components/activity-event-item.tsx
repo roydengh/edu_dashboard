@@ -8,6 +8,7 @@ import {
   BellRing,
   X,
   LogIn,
+  UserPlus,
   Layers,
   Cog,
   FileText,
@@ -48,6 +49,8 @@ export function ActivityEventItem({ activity }: ActivityEventItemProps) {
         return Bell;
       case "teacher_login":
         return LogIn;
+      case "teacher_created":
+        return UserPlus;
       case "stream_created":
         return Layers;
       case "stream_deleted":

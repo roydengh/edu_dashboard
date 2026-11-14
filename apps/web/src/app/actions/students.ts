@@ -4,7 +4,7 @@ import { db } from "@my-better-t-app/db";
 import { students } from "@my-better-t-app/db/schema";
 import { eq, and, or, like } from "drizzle-orm";
 import { randomUUID } from "crypto";
-import { checkTeacherAuth } from "@/app/actions/auth";
+import { teacherAction, teacherQuery } from "@/lib/identity";
 import { logActivity } from "./activity";
 import { getStreams } from "./streams";
 
@@ -18,9 +18,7 @@ export type Student = {
   updatedAt: Date;
 };
 
-export async function importStudentsFromCSV(csvText: string) {
-  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
-
+export const importStudentsFromCSV = teacherAction(async (_teacher, csvText: string) => {
   const lines = csvText.trim().split(/\r?\n/);
   if (lines.length < 2) {
     return { success: false, error: "CSV file is empty or has no data rows" };
@@ -91,145 +89,146 @@ export async function importStudentsFromCSV(csvText: string) {
     imported++;
   }
 
-  await logActivity("student_import", "teacher", "Teacher", {
-    imported,
-    skipped,
-    errorCount: errors.length,
+  await logActivity("student_import", {
+    metadata: {
+      imported,
+      skipped,
+      errorCount: errors.length,
+    },
   });
 
   return { success: true, imported, skipped, errors };
-}
+});
 
-export async function createStudent(
-  username: string,
-  studentNumber: string,
-  grade: string,
-  stream: string
-) {
-  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
+export const createStudent = teacherAction(
+  async (_teacher, username: string, studentNumber: string, grade: string, stream: string) => {
+    if (!username.trim() || !studentNumber.trim() || !grade || !stream) {
+      return { success: false, error: "All fields are required" };
+    }
 
-  if (!username.trim() || !studentNumber.trim() || !grade || !stream) {
-    return { success: false, error: "All fields are required" };
-  }
+    const validGrades = ["10", "11", "12"];
+    if (!validGrades.includes(grade)) {
+      return { success: false, error: "Invalid grade. Must be 10, 11, or 12" };
+    }
 
-  const validGrades = ["10", "11", "12"];
-  if (!validGrades.includes(grade)) {
-    return { success: false, error: "Invalid grade. Must be 10, 11, or 12" };
-  }
+    const allStreams = await getStreams(grade);
+    const streamExists = allStreams.some((s) => s.key === stream);
+    if (!streamExists) {
+      return { success: false, error: `Stream "${stream}" does not exist for Grade ${grade}` };
+    }
 
-  const allStreams = await getStreams(grade);
-  const streamExists = allStreams.some((s) => s.key === stream);
-  if (!streamExists) {
-    return { success: false, error: `Stream "${stream}" does not exist for Grade ${grade}` };
-  }
+    const existingUsername = await db
+      .select()
+      .from(students)
+      .where(eq(students.username, username.trim()))
+      .limit(1);
+    if (existingUsername.length > 0) {
+      return { success: false, error: `Username "${username.trim()}" already exists` };
+    }
 
-  const existingUsername = await db
-    .select()
-    .from(students)
-    .where(eq(students.username, username.trim()))
-    .limit(1);
-  if (existingUsername.length > 0) {
-    return { success: false, error: `Username "${username.trim()}" already exists` };
-  }
+    const existingNumber = await db
+      .select()
+      .from(students)
+      .where(eq(students.studentNumber, studentNumber.trim()))
+      .limit(1);
+    if (existingNumber.length > 0) {
+      return { success: false, error: `Student number "${studentNumber.trim()}" already exists` };
+    }
 
-  const existingNumber = await db
-    .select()
-    .from(students)
-    .where(eq(students.studentNumber, studentNumber.trim()))
-    .limit(1);
-  if (existingNumber.length > 0) {
-    return { success: false, error: `Student number "${studentNumber.trim()}" already exists` };
-  }
+    const id = randomUUID();
+    await db.insert(students).values({
+      id,
+      username: username.trim(),
+      studentNumber: studentNumber.trim(),
+      grade,
+      stream,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
 
-  const id = randomUUID();
-  await db.insert(students).values({
-    id,
-    username: username.trim(),
-    studentNumber: studentNumber.trim(),
-    grade,
-    stream,
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  });
+    await logActivity("student_created", {
+      metadata: {
+        studentId: id,
+        username: username.trim(),
+      },
+      grade,
+      stream,
+    });
 
-  await logActivity("student_created", "teacher", "Teacher", {
-    studentId: id,
-    username: username.trim(),
-  }, grade, stream);
+    return { success: true, id };
+  },
+);
 
-  return { success: true, id };
-}
+export const getStudents = teacherQuery(
+  async (_teacher, grade?: string, stream?: string): Promise<Student[]> => {
+    let query = db.select().from(students).$dynamic();
 
-export async function getStudents(grade?: string, stream?: string): Promise<Student[]> {
-  if (!(await checkTeacherAuth())) return [];
+    const conditions = [];
+    if (grade) conditions.push(eq(students.grade, grade));
+    if (stream) conditions.push(eq(students.stream, stream));
 
-  let query = db.select().from(students).$dynamic();
+    if (conditions.length > 0) {
+      query = query.where(and(...conditions));
+    }
 
-  const conditions = [];
-  if (grade) conditions.push(eq(students.grade, grade));
-  if (stream) conditions.push(eq(students.stream, stream));
+    return query.orderBy(students.grade, students.stream, students.username) as Promise<Student[]>;
+  },
+  [],
+);
 
-  if (conditions.length > 0) {
-    query = query.where(and(...conditions));
-  }
+export const updateStudent = teacherAction(
+  async (_teacher, id: string, updates: { grade?: string; stream?: string }) => {
+    const [student] = await db.select().from(students).where(eq(students.id, id));
+    if (!student) return { success: false, error: "Student not found" };
 
-  return query.orderBy(students.grade, students.stream, students.username) as Promise<Student[]>;
-}
+    const newGrade = updates.grade || student.grade;
+    const newStream = updates.stream || student.stream;
 
-export async function updateStudent(
-  id: string,
-  updates: { grade?: string; stream?: string }
-) {
-  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
+    const validGrades = ["10", "11", "12"];
+    if (updates.grade && !validGrades.includes(updates.grade)) {
+      return { success: false, error: "Invalid grade" };
+    }
 
-  const [student] = await db.select().from(students).where(eq(students.id, id));
-  if (!student) return { success: false, error: "Student not found" };
+    const allStreams = await getStreams(newGrade);
+    const streamExists = allStreams.some((s) => s.key === newStream);
+    if (!streamExists) {
+      return { success: false, error: `Stream "${newStream}" does not exist for Grade ${newGrade}` };
+    }
 
-  const newGrade = updates.grade || student.grade;
-  const newStream = updates.stream || student.stream;
+    await db
+      .update(students)
+      .set({ grade: newGrade, stream: newStream, updatedAt: new Date() })
+      .where(eq(students.id, id));
 
-  const validGrades = ["10", "11", "12"];
-  if (updates.grade && !validGrades.includes(updates.grade)) {
-    return { success: false, error: "Invalid grade" };
-  }
+    await logActivity("student_updated", {
+      metadata: {
+        studentId: id,
+        oldGrade: student.grade,
+        oldStream: student.stream,
+        newGrade,
+        newStream,
+      },
+    });
 
-  const allStreams = await getStreams(newGrade);
-  const streamExists = allStreams.some((s) => s.key === newStream);
-  if (!streamExists) {
-    return { success: false, error: `Stream "${newStream}" does not exist for Grade ${newGrade}` };
-  }
+    return { success: true };
+  },
+);
 
-  await db
-    .update(students)
-    .set({ grade: newGrade, stream: newStream, updatedAt: new Date() })
-    .where(eq(students.id, id));
-
-  await logActivity("student_updated", "teacher", "Teacher", {
-    studentId: id,
-    oldGrade: student.grade,
-    oldStream: student.stream,
-    newGrade,
-    newStream,
-  });
-
-  return { success: true };
-}
-
-export async function deleteStudent(id: string) {
-  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
-
+export const deleteStudent = teacherAction(async (_teacher, id: string) => {
   const [student] = await db.select().from(students).where(eq(students.id, id));
   if (!student) return { success: false, error: "Student not found" };
 
   await db.delete(students).where(eq(students.id, id));
 
-  await logActivity("student_deleted", "teacher", "Teacher", {
-    studentId: id,
-    username: student.username,
+  await logActivity("student_deleted", {
+    metadata: {
+      studentId: id,
+      username: student.username,
+    },
   });
 
   return { success: true };
-}
+});
 
 export async function getStudentCountForStream(grade: string, streamKey: string): Promise<number> {
   const result = await db
@@ -239,9 +238,7 @@ export async function getStudentCountForStream(grade: string, streamKey: string)
   return result.length;
 }
 
-export async function bulkDeleteStudents(studentIds: string[]) {
-  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
-
+export const bulkDeleteStudents = teacherAction(async (_teacher, studentIds: string[]) => {
   if (studentIds.length === 0) {
     return { success: false, error: "No students selected" };
   }
@@ -250,17 +247,17 @@ export async function bulkDeleteStudents(studentIds: string[]) {
     await db.delete(students).where(eq(students.id, id));
   }
 
-  await logActivity("students_bulk_deleted", "teacher", "Teacher", {
-    deletedCount: studentIds.length,
-    studentIds,
+  await logActivity("students_bulk_deleted", {
+    metadata: {
+      deletedCount: studentIds.length,
+      studentIds,
+    },
   });
 
   return { success: true, deletedCount: studentIds.length };
-}
+});
 
-export async function deleteStudentsByGrade(grade: string) {
-  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
-
+export const deleteStudentsByGrade = teacherAction(async (_teacher, grade: string) => {
   const validGrades = ["10", "11", "12"];
   if (!validGrades.includes(grade)) {
     return { success: false, error: "Invalid grade" };
@@ -272,17 +269,18 @@ export async function deleteStudentsByGrade(grade: string) {
     await db.delete(students).where(eq(students.id, student.id));
   }
 
-  await logActivity("students_deleted_by_grade", "teacher", "Teacher", {
-    deletedCount: studentsToDelete.length,
+  await logActivity("students_deleted_by_grade", {
+    metadata: {
+      deletedCount: studentsToDelete.length,
+      grade,
+    },
     grade,
-  }, grade);
+  });
 
   return { success: true, deletedCount: studentsToDelete.length };
-}
+});
 
-export async function deleteStudentsByStream(grade: string, stream: string) {
-  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
-
+export const deleteStudentsByStream = teacherAction(async (_teacher, grade: string, stream: string) => {
   const validGrades = ["10", "11", "12"];
   if (!validGrades.includes(grade)) {
     return { success: false, error: "Invalid grade" };
@@ -297,11 +295,15 @@ export async function deleteStudentsByStream(grade: string, stream: string) {
     await db.delete(students).where(eq(students.id, student.id));
   }
 
-  await logActivity("students_deleted_by_stream", "teacher", "Teacher", {
-    deletedCount: studentsToDelete.length,
+  await logActivity("students_deleted_by_stream", {
+    metadata: {
+      deletedCount: studentsToDelete.length,
+      grade,
+      streamKey: stream,
+    },
     grade,
-    streamKey: stream,
-  }, grade, stream);
+    stream,
+  });
 
   return { success: true, deletedCount: studentsToDelete.length };
-}
+});

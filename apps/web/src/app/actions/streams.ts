@@ -2,9 +2,9 @@
 
 import { db } from "@my-better-t-app/db";
 import { streams, streamSubjects, students } from "@my-better-t-app/db/schema";
-import { eq, and, count } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { randomUUID } from "crypto";
-import { checkTeacherAuth } from "@/app/actions/auth";
+import { teacherAction } from "@/lib/identity";
 import { logActivity } from "./activity";
 import { createSubjectFoldersForStream } from "./folders";
 import { STREAM_MAPPINGS, DEFAULT_SUBJECTS, STREAM_KEYS, STREAM_DEFAULT_SUBJECTS } from "@/lib/stream-mappings";
@@ -46,9 +46,7 @@ export async function getStreams(grade?: string): Promise<StreamWithSubjects[]> 
   }));
 }
 
-export async function createStream(key: string, name: string, icon: string, grade: string) {
-  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
-
+export const createStream = teacherAction(async (_teacher, key: string, name: string, icon: string, grade: string) => {
   const existing = await db.select().from(streams)
     .where(and(eq(streams.key, key), eq(streams.grade, grade)))
     .limit(1);
@@ -68,24 +66,19 @@ export async function createStream(key: string, name: string, icon: string, grad
     updatedAt: new Date(),
   });
 
-  await logActivity(
-    "stream_created",
-    "teacher",
-    "Teacher",
-    {
+  await logActivity("stream_created", {
+    metadata: {
       streamId: id,
       streamKey: key,
       streamName: name,
       grade,
     },
-  );
+  });
 
   return { success: true, id };
-}
+});
 
-export async function deleteStream(streamId: string) {
-  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
-
+export const deleteStream = teacherAction(async (_teacher, streamId: string) => {
   const [stream] = await db.select().from(streams).where(eq(streams.id, streamId));
   if (!stream) return { success: false, error: "Stream not found" };
 
@@ -101,23 +94,18 @@ export async function deleteStream(streamId: string) {
   await db.delete(streamSubjects).where(eq(streamSubjects.streamId, streamId));
   await db.delete(streams).where(eq(streams.id, streamId));
 
-  await logActivity(
-    "stream_deleted",
-    "teacher",
-    "Teacher",
-    {
+  await logActivity("stream_deleted", {
+    metadata: {
       streamId,
       streamKey: stream.key,
       streamName: stream.name,
     },
-  );
+  });
 
   return { success: true };
-}
+});
 
-export async function duplicateStream(streamId: string, targetGrade: string, newName?: string) {
-  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
-
+export const duplicateStream = teacherAction(async (_teacher, streamId: string, targetGrade: string, newName?: string) => {
   const [sourceStream] = await db.select().from(streams).where(eq(streams.id, streamId));
   if (!sourceStream) return { success: false, error: "Stream not found" };
 
@@ -155,25 +143,20 @@ export async function duplicateStream(streamId: string, targetGrade: string, new
     await createSubjectFoldersForStream(newStreamId, targetGrade, subjectNames);
   }
 
-  await logActivity(
-    "stream_duplicated",
-    "teacher",
-    "Teacher",
-    {
+  await logActivity("stream_duplicated", {
+    metadata: {
       sourceStreamId: streamId,
       newStreamId,
       streamKey: sourceStream.key,
       fromGrade: sourceStream.grade,
       toGrade: targetGrade,
     },
-  );
+  });
 
   return { success: true, id: newStreamId };
-}
+});
 
-export async function createMultipleStreams(grade: string, streamKeys: string[]) {
-  if (!(await checkTeacherAuth())) return { success: false as const, error: "Unauthorized" };
-
+export const createMultipleStreams = teacherAction(async (_teacher, grade: string, streamKeys: string[]) => {
   const validKeys = streamKeys.filter((k) => STREAM_KEYS.includes(k as typeof STREAM_KEYS[number]));
   if (validKeys.length === 0) {
     return { success: false as const, error: "No valid stream keys selected" };
@@ -224,12 +207,9 @@ export async function createMultipleStreams(grade: string, streamKeys: string[])
 
     await createSubjectFoldersForStream(id, grade, [...DEFAULT_SUBJECTS, ...extraSubjects]);
 
-    await logActivity(
-      "stream_created",
-      "teacher",
-      "Teacher",
-      { streamId: id, streamKey: key, streamName: mapping.name, grade },
-    );
+    await logActivity("stream_created", {
+      metadata: { streamId: id, streamKey: key, streamName: mapping.name, grade },
+    });
 
     created.push(key);
   }
@@ -242,11 +222,9 @@ export async function createMultipleStreams(grade: string, streamKeys: string[])
     skipped,
     grade,
   };
-}
+});
 
-export async function updateStreamDetails(streamId: string, name: string, icon: string) {
-  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
-
+export const updateStreamDetails = teacherAction(async (_teacher, streamId: string, name: string, icon: string) => {
   const [stream] = await db.select().from(streams).where(eq(streams.id, streamId));
   if (!stream) return { success: false, error: "Stream not found" };
 
@@ -255,18 +233,14 @@ export async function updateStreamDetails(streamId: string, name: string, icon: 
     .set({ name, icon, updatedAt: new Date() })
     .where(eq(streams.id, streamId));
 
-  await logActivity(
-    "stream_updated",
-    "teacher",
-    "Teacher",
-    { streamId, streamKey: stream.key, oldName: stream.name, newName: name, newIcon: icon },
-  );
+  await logActivity("stream_updated", {
+    metadata: { streamId, streamKey: stream.key, oldName: stream.name, newName: name, newIcon: icon },
+  });
 
   return { success: true };
-}
+});
 
-export async function addSubjectToStream(streamId: string, subjectName: string) {
-  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
+export const addSubjectToStream = teacherAction(async (_teacher, streamId: string, subjectName: string) => {
   const existing = await db
     .select()
     .from(streamSubjects)
@@ -289,11 +263,9 @@ export async function addSubjectToStream(streamId: string, subjectName: string) 
   }
 
   return { success: true };
-}
+});
 
-export async function bulkAddSubjectsToStream(streamId: string, subjectNames: string[]) {
-  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
-
+export const bulkAddSubjectsToStream = teacherAction(async (_teacher, streamId: string, subjectNames: string[]) => {
   const existing = await db
     .select()
     .from(streamSubjects)
@@ -327,19 +299,16 @@ export async function bulkAddSubjectsToStream(streamId: string, subjectNames: st
   }
 
   return { success: true, addedCount, skippedSubjects };
-}
+});
 
-export async function removeSubjectFromStream(streamId: string, subjectName: string) {
-  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
+export const removeSubjectFromStream = teacherAction(async (_teacher, streamId: string, subjectName: string) => {
   await db
     .delete(streamSubjects)
     .where(and(eq(streamSubjects.streamId, streamId), eq(streamSubjects.subjectName, subjectName)));
   return { success: true };
-}
+});
 
-export async function bulkCopySubjectsToStreams(sourceStreamId: string, targetStreamIds: string[]) {
-  if (!(await checkTeacherAuth())) return { success: false, error: "Unauthorized" };
-
+export const bulkCopySubjectsToStreams = teacherAction(async (_teacher, sourceStreamId: string, targetStreamIds: string[]) => {
   const [sourceStream] = await db.select().from(streams).where(eq(streams.id, sourceStreamId));
   if (!sourceStream) return { success: false, error: "Source stream not found" };
 
@@ -387,11 +356,8 @@ export async function bulkCopySubjectsToStreams(sourceStreamId: string, targetSt
 
     if (addedCount > 0) {
       copiedCount++;
-      await logActivity(
-        "subjects_copied",
-        "teacher",
-        "Teacher",
-        {
+      await logActivity("subjects_copied", {
+        metadata: {
           sourceStreamId,
           sourceStreamKey: sourceStream.key,
           sourceStreamName: sourceStream.name,
@@ -399,10 +365,10 @@ export async function bulkCopySubjectsToStreams(sourceStreamId: string, targetSt
           targetStreamKey: targetStream.key,
           targetStreamName: targetStream.name,
           subjectCount: addedCount,
-        }
-      );
+        },
+      });
     }
   }
 
   return { success: true, copiedCount };
-}
+});

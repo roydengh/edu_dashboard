@@ -12,7 +12,7 @@ import {
   type ActivityFilters as ActivityFiltersType,
 } from "@/app/actions/activity";
 import type { ActivityLog } from "@/lib/activity-utils";
-import { checkTeacherAuth } from "@/app/actions/auth";
+import { getTeacherSession } from "@/app/actions/auth";
 import { Activity, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 
@@ -36,8 +36,8 @@ export default function ActivityPage() {
   );
 
   useEffect(() => {
-    checkTeacherAuth().then((auth) => {
-      if (!auth) {
+    getTeacherSession().then((teacher) => {
+      if (!teacher) {
         router.push("/teacher");
       }
     });

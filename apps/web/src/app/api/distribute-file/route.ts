@@ -3,7 +3,7 @@ import { randomUUID } from "crypto";
 import { writeFile, mkdir } from "fs/promises";
 import { join } from "path";
 import { copyFile } from "fs/promises";
-import { checkTeacherAuth } from "@/app/actions/auth";
+import { getCurrentTeacher } from "@/lib/identity";
 import { distributeFile } from "@/app/actions/sharedFiles";
 import { db } from "@my-better-t-app/db";
 import { teacherFiles } from "@my-better-t-app/db/schema";
@@ -40,8 +40,8 @@ const ALLOWED_FILE_TYPES = [
 
 export async function POST(request: NextRequest) {
   try {
-    const isAuth = await checkTeacherAuth();
-    if (!isAuth) {
+    const teacher = await getCurrentTeacher();
+    if (!teacher) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 

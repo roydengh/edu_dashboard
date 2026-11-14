@@ -10,6 +10,7 @@ export type EventType =
   | "announcement_deleted"
   | "announcement_dismissed"
   | "teacher_login"
+  | "teacher_created"
   | "student_login"
   | "stream_created"
   | "stream_deleted"
@@ -149,6 +150,7 @@ export function getEventTypeLabel(eventType: EventType): string {
     announcement_deleted: "Announcement Deleted",
     announcement_dismissed: "Announcement Dismissed",
     teacher_login: "Teacher Login",
+    teacher_created: "Teacher Created",
     student_login: "Student Login",
     stream_created: "Stream Created",
     stream_deleted: "Stream Deleted",

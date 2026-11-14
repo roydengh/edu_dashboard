@@ -25,6 +25,7 @@ const EVENT_TYPES: { value: EventType; label: string }[] = [
   { value: "announcement_deleted", label: "Announcements Deleted" },
   { value: "announcement_dismissed", label: "Announcements Dismissed" },
   { value: "teacher_login", label: "Teacher Logins" },
+  { value: "teacher_created", label: "Teacher Created" },
   { value: "stream_created", label: "Streams Created" },
   { value: "stream_deleted", label: "Streams Deleted" },
   { value: "system", label: "System Events" },
