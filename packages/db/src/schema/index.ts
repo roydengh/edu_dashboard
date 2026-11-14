@@ -35,7 +35,6 @@ export const sharedFiles = pgTable("shared_files", {
   category: text("category"),
   dueDate: timestamp("due_date"),
   closed: boolean("closed").notNull().default(false),
-  referenceCount: integer("reference_count").notNull().default(0),
   createdAt: timestamp("created_at").notNull().$defaultFn(() => new Date()),
 });
 
@@ -44,6 +43,18 @@ export const downloadLogs = pgTable("download_logs", {
   fileId: text("file_id").notNull(),
   sessionId: text("session_id").notNull(),
   downloadedAt: timestamp("downloaded_at").notNull().$defaultFn(() => new Date()),
+});
+
+// One row per uploaded Submission (GLOSSARY.md): a student's work for an
+// Assignment. A re-upload inserts a second row; closure counts distinct
+// studentUsernames. Deletion is handled explicitly in the pipeline actions
+// (matching the files/shared_files style of no declared cross-domain FKs).
+export const submissions = pgTable("submissions", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  assignmentId: text("assignment_id").notNull(),
+  studentUsername: text("student_username").notNull(),
+  fileId: text("file_id").notNull(),
+  submittedAt: timestamp("submitted_at").notNull().$defaultFn(() => new Date()),
 });
 
 export const streams = pgTable("streams", {

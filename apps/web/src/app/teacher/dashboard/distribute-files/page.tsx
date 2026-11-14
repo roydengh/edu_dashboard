@@ -531,7 +531,6 @@ export default function DistributeFilesPage() {
                         <span>Grade {file.grade}</span>
                         <span>{file.subject}</span>
                         <span>{formatFileSize(file.size)}</span>
-                        <span>{file.referenceCount} stream{file.referenceCount !== 1 ? "s" : ""}</span>
                         {file.category && (
                           <span className="px-1.5 py-0.5 rounded text-xs font-medium bg-primary/10 text-primary">
                             {file.category}

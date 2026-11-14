@@ -6,6 +6,7 @@ import { files, downloadLogs, folders } from "@my-better-t-app/db/schema";
 import { randomUUID } from "crypto";
 import { teacherAction, getOrCreateDeviceSessionId } from "@/lib/identity";
 import { blob } from "@/lib/classroom-blob";
+import { deleteSubmissionsForFile } from "@/lib/classroom-files";
 import { logActivity } from "./activity";
 
 export async function getFiles(folderId: string | null) {
@@ -99,6 +100,7 @@ export const deleteFile = teacherAction(async (_teacher, id: string) => {
   if (!file) return { success: false, error: "File not found" };
 
   await db.delete(downloadLogs).where(eq(downloadLogs.fileId, id));
+  await deleteSubmissionsForFile(id);
   await db.delete(files).where(eq(files.id, id));
 
   // Ownership rule: a distributed copy is a reference, not the owner — the

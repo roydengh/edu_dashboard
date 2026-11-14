@@ -4,6 +4,10 @@
 // terms here follow GLOSSARY.md: Distributed file, Assignment, Submission,
 // Stored file.
 
+import { eq } from "drizzle-orm";
+import { db } from "@my-better-t-app/db";
+import { submissions } from "@my-better-t-app/db/schema";
+
 // ---------------------------------------------------------------------------
 // Upload policy — one MIME list, named size limits. Routes map a rejection
 // reason to an HTTP status; nothing else re-derives what counts as valid.
@@ -102,4 +106,30 @@ export function resolveAssignmentState(
     return { closed: true, closedReason: "Due date passed" };
   }
   return { closed: false, closedReason: null };
+}
+
+// ---------------------------------------------------------------------------
+// Submissions — one row per uploaded Submission (GLOSSARY.md). Recording and
+// cleanup live here so dashboards and delete paths never re-derive who
+// submitted by scraping file rows.
+// ---------------------------------------------------------------------------
+
+/** Record one Submission: a re-upload inserts a second row (each upload is
+ * its own submission); closure counts distinct studentUsernames. */
+export async function recordSubmission(
+  assignmentId: string,
+  studentUsername: string,
+  fileId: string,
+): Promise<void> {
+  await db.insert(submissions).values({ assignmentId, studentUsername, fileId });
+}
+
+/** Drop the Submissions belonging to a deleted file row. */
+export async function deleteSubmissionsForFile(fileId: string): Promise<void> {
+  await db.delete(submissions).where(eq(submissions.fileId, fileId));
+}
+
+/** Drop every Submission of a deleted Assignment. */
+export async function deleteSubmissionsForAssignment(assignmentId: string): Promise<void> {
+  await db.delete(submissions).where(eq(submissions.assignmentId, assignmentId));
 }

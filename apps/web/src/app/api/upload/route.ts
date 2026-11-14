@@ -7,7 +7,7 @@ import { db } from "@my-better-t-app/db";
 import { folders, files, sharedFiles } from "@my-better-t-app/db/schema";
 import { createFileEntry } from "@/app/actions/files";
 import { getCurrentTeacher, getCurrentStudent, type StudentIdentity } from "@/lib/identity";
-import { CLASSROOM_UPLOAD_POLICY, validateUpload } from "@/lib/classroom-files";
+import { CLASSROOM_UPLOAD_POLICY, validateUpload, recordSubmission } from "@/lib/classroom-files";
 
 function sanitizeFilename(input: string): string {
   return input.toLowerCase().replace(/[^a-z0-9]/g, "_").replace(/_+/g, "_").replace(/^_|_$/g, "");
@@ -51,6 +51,7 @@ export async function POST(request: NextRequest) {
     }
 
     let studentSession: StudentIdentity | null = null;
+    let assignmentIdForSubmission: string | null = null;
     if (uploaderRole === "student") {
       studentSession = await getCurrentStudent();
       if (!studentSession) {
@@ -91,6 +92,7 @@ export async function POST(request: NextRequest) {
                 { status: 403 },
               );
             }
+            assignmentIdForSubmission = distributedFile[0].sharedFileId;
           }
         }
       }
@@ -142,6 +144,10 @@ export async function POST(request: NextRequest) {
       stream,
       description,
     );
+
+    if (uploaderRole === "student" && studentSession && assignmentIdForSubmission) {
+      await recordSubmission(assignmentIdForSubmission, studentSession.username, id);
+    }
 
     return NextResponse.json({ id, name: storedName, originalName: displayName });
   } catch (error) {
