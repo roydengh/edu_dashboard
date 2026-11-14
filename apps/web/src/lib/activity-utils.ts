@@ -47,6 +47,20 @@ export interface ActivityLog {
   stream: string | null;
 }
 
+export interface ActivityFilters {
+  eventTypes?: EventType[];
+  grades?: string[];
+  streams?: string[];
+  userRoles?: UserRole[];
+  startDate?: Date;
+  endDate?: Date;
+  userId?: string;
+  limit?: number;
+  offset?: number;
+  grade?: string | null;
+  stream?: string | null;
+}
+
 export interface ActivityMetadata {
   fileId?: string | null;
   fileName?: string | null;

@@ -21,7 +21,7 @@ import {
 } from "@my-better-t-app/db/schema";
 import { getOrCreateDeviceSessionId, type StudentIdentity } from "@/lib/identity";
 import { blob, interpretStoredName, type BlobRef } from "@/lib/classroom-blob";
-import { logActivity } from "@/app/actions/activity";
+import { logActivity } from "@/lib/activity-log";
 
 // ---------------------------------------------------------------------------
 // Upload policy — one MIME list, named size limits. Routes map a rejection

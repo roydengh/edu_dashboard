@@ -7,7 +7,7 @@ import { randomUUID } from "crypto";
 import { teacherAction } from "@/lib/identity";
 import { blob } from "@/lib/classroom-blob";
 import { deleteSubmissionsForFile } from "@/lib/classroom-files";
-import { logActivity } from "./activity";
+import { logActivity } from "@/lib/activity-log";
 
 export async function getFolders(parentId: string | null, grade?: string) {
   if (parentId === null) {

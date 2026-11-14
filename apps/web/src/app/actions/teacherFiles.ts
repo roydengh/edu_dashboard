@@ -6,7 +6,7 @@ import { teacherFiles, teacherFolders } from "@my-better-t-app/db/schema";
 import { randomUUID } from "crypto";
 import { teacherAction, teacherQuery } from "@/lib/identity";
 import { blob } from "@/lib/classroom-blob";
-import { logActivity } from "./activity";
+import { logActivity } from "@/lib/activity-log";
 
 export const getTeacherFolders = teacherQuery(
   async (_teacher, parentId?: string | null) => {

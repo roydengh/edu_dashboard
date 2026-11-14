@@ -6,12 +6,8 @@ import { Button } from "@my-better-t-app/ui/components/button";
 import { ActivitySummaryCards } from "@/components/activity-summary-cards";
 import { ActivityFeed } from "@/components/activity-feed";
 import { ActivityFilters } from "@/components/activity-filters";
-import {
-  getActivityLogs,
-  getActivitySummary,
-  type ActivityFilters as ActivityFiltersType,
-} from "@/app/actions/activity";
-import type { ActivityLog } from "@/lib/activity-utils";
+import { getActivityLogs, getActivitySummary } from "@/app/actions/activity";
+import type { ActivityFilters as ActivityFiltersType, ActivityLog } from "@/lib/activity-utils";
 import { getTeacherSession } from "@/app/actions/auth";
 import { Activity, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";

@@ -1,63 +1,10 @@
 "use server";
 
-import { desc, and, eq, gte, lte, sql, or, inArray } from "drizzle-orm";
+import { desc, and, eq, gte, lte, sql, inArray } from "drizzle-orm";
 import { db } from "@my-better-t-app/db";
 import { activityLogs } from "@my-better-t-app/db/schema";
-import { randomUUID } from "crypto";
-import { teacherQuery, currentIdentity } from "@/lib/identity";
-import type { EventType, UserRole, ActivityLog, ActivityMetadata } from "@/lib/activity-utils";
-
-export interface ActivityFilters {
-  eventTypes?: EventType[];
-  grades?: string[];
-  streams?: string[];
-  userRoles?: UserRole[];
-  startDate?: Date;
-  endDate?: Date;
-  userId?: string;
-  limit?: number;
-  offset?: number;
-  grade?: string | null;
-  stream?: string | null;
-}
-
-export interface LogActivityOptions {
-  userRole?: UserRole;
-  userId?: string | null;
-  metadata?: ActivityMetadata;
-  grade?: string | null;
-  stream?: string | null;
-}
-
-/**
- * Writes one activity event. Attribution (role + userId) comes from the
- * identity context when the caller runs inside a teacherAction/teacherQuery
- * wrapper, or from explicit options otherwise (student/device flows).
- * Logging never fails the calling action.
- */
-export async function logActivity(eventType: EventType, options: LogActivityOptions = {}) {
-  try {
-    const identity = currentIdentity();
-    const userRole: UserRole =
-      options.userRole ?? (identity?.kind === "teacher" ? "teacher" : "student");
-    const userId =
-      options.userId ??
-      (identity?.kind === "teacher" ? identity.teacher.username : identity?.student.username ?? null);
-
-    await db.insert(activityLogs).values({
-      id: randomUUID(),
-      eventType,
-      userId,
-      userRole,
-      metadata: JSON.stringify(options.metadata ?? {}),
-      timestamp: new Date(),
-      grade: options.grade ?? null,
-      stream: options.stream ?? null,
-    });
-  } catch (error) {
-    console.error("Failed to log activity:", error);
-  }
-}
+import { teacherQuery } from "@/lib/identity";
+import type { ActivityLog, ActivityFilters } from "@/lib/activity-utils";
 
 export const getActivityLogs = teacherQuery(
   async (_teacher, filters: ActivityFilters = {}): Promise<ActivityLog[]> => {
@@ -223,7 +170,3 @@ export const getActivitySummary = teacherQuery(
   },
   null,
 );
-
-export async function getRecentActivities(limit: number = 10, grade?: string | null, stream?: string | null) {
-  return getActivityLogs({ limit, grade, stream });
-}

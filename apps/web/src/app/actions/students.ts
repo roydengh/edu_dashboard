@@ -5,7 +5,7 @@ import { students } from "@my-better-t-app/db/schema";
 import { eq, and, or, like } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { teacherAction, teacherQuery } from "@/lib/identity";
-import { logActivity } from "./activity";
+import { logActivity } from "@/lib/activity-log";
 import { getStreams } from "./streams";
 
 export type Student = {

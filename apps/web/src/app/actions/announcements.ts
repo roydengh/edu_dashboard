@@ -5,7 +5,7 @@ import { announcements, dismissedAnnouncements } from "@my-better-t-app/db/schem
 import { eq, and, isNull, or, gt, lt, desc, not } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { teacherAction, getOrCreateDeviceSessionId } from "@/lib/identity";
-import { logActivity } from "./activity";
+import { logActivity } from "@/lib/activity-log";
 
 export type Announcement = {
   id: string;

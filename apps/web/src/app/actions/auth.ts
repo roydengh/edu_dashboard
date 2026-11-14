@@ -8,7 +8,7 @@ import { db } from "@my-better-t-app/db";
 import { teachers, students } from "@my-better-t-app/db/schema";
 import { eq, or } from "drizzle-orm";
 import { randomUUID } from "crypto";
-import { logActivity } from "./activity";
+import { logActivity } from "@/lib/activity-log";
 import {
   getCurrentTeacher,
   getCurrentStudent,

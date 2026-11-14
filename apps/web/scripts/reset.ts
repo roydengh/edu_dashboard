@@ -6,7 +6,7 @@ import "dotenv/config";
 import { db } from "@my-better-t-app/db";
 import { blob } from "../src/lib/classroom-blob";
 import { resetClassroomData } from "../src/lib/classroom-reset";
-import { logActivity } from "../src/app/actions/activity";
+import { logActivity } from "../src/lib/activity-log";
 
 const result = await resetClassroomData({ db, blobStore: blob, log: logActivity });
 

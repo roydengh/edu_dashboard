@@ -3,8 +3,7 @@ import { Input } from "@my-better-t-app/ui/components/input";
 import { Label } from "@my-better-t-app/ui/components/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@my-better-t-app/ui/components/card";
 import { X, Filter } from "lucide-react";
-import type { EventType, UserRole } from "@/lib/activity-utils";
-import type { ActivityFilters as ActivityFiltersType } from "@/app/actions/activity";
+import type { ActivityFilters as ActivityFiltersType, EventType, UserRole } from "@/lib/activity-utils";
 
 interface ActivityFiltersProps {
   filters: ActivityFiltersType;
