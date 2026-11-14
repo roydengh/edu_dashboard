@@ -1,13 +1,12 @@
 "use server";
 
-import { eq, and, desc, isNull, isNotNull, sql } from "drizzle-orm";
+import { eq, and, desc, inArray, isNull, isNotNull, sql } from "drizzle-orm";
 import { db } from "@my-better-t-app/db";
-import { sharedFiles, files, folders, streams, streamSubjects, students } from "@my-better-t-app/db/schema";
+import { sharedFiles, files, folders, streams, streamSubjects, students, downloadLogs } from "@my-better-t-app/db/schema";
 import { randomUUID } from "crypto";
 import { teacherAction, teacherQuery } from "@/lib/identity";
+import { blob, interpretStoredName } from "@/lib/classroom-blob";
 import { logActivity } from "./activity";
-import { unlink } from "fs/promises";
-import { join } from "path";
 
 export type StreamInfo = {
   id: string;
@@ -235,17 +234,18 @@ export const deleteDistributedFile = teacherAction(async (_teacher, sharedFileId
   if (!sharedFile) return { success: false, error: "Shared file not found" };
 
   const linkedFiles = await db.select().from(files).where(eq(files.sharedFileId, sharedFileId));
+  const linkedIds = linkedFiles.map((f) => f.id);
 
-  for (const file of linkedFiles) {
-    await db.delete(files).where(eq(files.id, file.id));
+  if (linkedIds.length > 0) {
+    await db.delete(downloadLogs).where(inArray(downloadLogs.fileId, linkedIds));
+    await db.delete(files).where(inArray(files.id, linkedIds));
   }
 
   await db.delete(sharedFiles).where(eq(sharedFiles.id, sharedFileId));
 
-  try {
-    const uploadsDir = join(process.cwd(), "uploads");
-    await unlink(join(uploadsDir, sharedFile.name));
-  } catch {}
+  // The Assignment owns the Stored file: deleting it is the one place the
+  // shared blob is removed.
+  await blob.remove({ kind: "shared", name: interpretStoredName("shared", sharedFile.name) });
 
   await logActivity("distributed_file_deleted", {
     metadata: {

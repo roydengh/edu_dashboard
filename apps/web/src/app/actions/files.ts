@@ -2,9 +2,10 @@
 
 import { eq, isNull, and, or, sql, desc } from "drizzle-orm";
 import { db } from "@my-better-t-app/db";
-import { files, downloadLogs, folders, sharedFiles } from "@my-better-t-app/db/schema";
+import { files, downloadLogs, folders } from "@my-better-t-app/db/schema";
 import { randomUUID } from "crypto";
 import { teacherAction, getOrCreateDeviceSessionId } from "@/lib/identity";
+import { blob } from "@/lib/classroom-blob";
 import { logActivity } from "./activity";
 
 export async function getFiles(folderId: string | null) {
@@ -100,32 +101,11 @@ export const deleteFile = teacherAction(async (_teacher, id: string) => {
   await db.delete(downloadLogs).where(eq(downloadLogs.fileId, id));
   await db.delete(files).where(eq(files.id, id));
 
-  if (file.sharedFileId) {
-    const [sharedFile] = await db.select().from(sharedFiles).where(eq(sharedFiles.id, file.sharedFileId));
-    if (sharedFile) {
-      const newCount = Math.max(0, sharedFile.referenceCount - 1);
-      if (newCount === 0) {
-        await db.delete(sharedFiles).where(eq(sharedFiles.id, file.sharedFileId));
-        try {
-          const fs = await import("fs/promises");
-          const path = await import("path");
-          const uploadsDir = path.join(process.cwd(), "uploads");
-          await fs.unlink(path.join(uploadsDir, sharedFile.name));
-        } catch {}
-      } else {
-        await db
-          .update(sharedFiles)
-          .set({ referenceCount: newCount })
-          .where(eq(sharedFiles.id, file.sharedFileId));
-      }
-    }
-  } else {
-    try {
-      const fs = await import("fs/promises");
-      const path = await import("path");
-      const uploadsDir = path.join(process.cwd(), "uploads");
-      await fs.unlink(path.join(uploadsDir, file.name));
-    } catch {}
+  // Ownership rule: a distributed copy is a reference, not the owner — the
+  // Stored file belongs to the Assignment and outlives any single copy. Only
+  // an owning upload row removes its bytes.
+  if (!file.sharedFileId) {
+    await blob.remove({ kind: "classroom", name: file.name });
   }
 
   await logActivity("file_deleted", {

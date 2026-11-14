@@ -5,6 +5,7 @@ import { db } from "@my-better-t-app/db";
 import { teacherFiles, teacherFolders } from "@my-better-t-app/db/schema";
 import { randomUUID } from "crypto";
 import { teacherAction, teacherQuery } from "@/lib/identity";
+import { blob } from "@/lib/classroom-blob";
 import { logActivity } from "./activity";
 
 export const getTeacherFolders = teacherQuery(
@@ -153,12 +154,7 @@ async function deleteTeacherFileInner(id: string) {
 
   await db.delete(teacherFiles).where(eq(teacherFiles.id, id));
 
-  try {
-    const fs = await import("fs/promises");
-    const path = await import("path");
-    const uploadsDir = path.join(process.cwd(), "uploads", "teacher");
-    await fs.unlink(path.join(uploadsDir, file.name));
-  } catch {}
+  await blob.remove({ kind: "teacher", name: file.name });
 
   await logActivity("teacher_file_deleted", {
     metadata: {
