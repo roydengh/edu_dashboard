@@ -11,9 +11,8 @@
 - `bun run check-types` — Type-check all packages
 
 ## Database
-- **ORM**: Drizzle ORM with SQLite (Turso)
-- **Config**: Drizzle config reads `.env` from `apps/web/`
-- `bun run db:local` — Start local Turso dev
+- **ORM**: Drizzle ORM with PostgreSQL (`postgres-js` driver)
+- **Config**: `packages/db/drizzle.config.ts` reads `DATABASE_URL` from `apps/web/.env`
 - `bun run db:push` — Push schema to DB
 - `bun run db:studio` — Open Drizzle Studio
 - `bun run db:generate` — Generate migrations
@@ -23,3 +22,18 @@
 - Uses catalog versions in root `package.json` for shared dependencies
 - Next.js uses React Compiler (babel-plugin-react-compiler)
 - Tailwind v4 with `@tailwindcss/postcss`
+- Migrated from SQLite (Turso) to PostgreSQL — use `drizzle-orm/pg-core` / `postgres`, not `sqlite-core` or Turso
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues at `roydengh/edu_dashboard` via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five-role vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: root `GLOSSARY.md` + `docs/adr/`. See `docs/agents/domain.md`.
