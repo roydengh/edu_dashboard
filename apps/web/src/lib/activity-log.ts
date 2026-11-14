@@ -9,12 +9,12 @@ import { randomUUID } from "crypto";
 import { db } from "@my-better-t-app/db";
 import { activityLogs } from "@my-better-t-app/db/schema";
 import { currentIdentity, type Identity } from "@/lib/identity";
-import type { EventType, UserRole, ParsedMetadata } from "@/lib/activity-utils";
+import type { EventType, PayloadOf, UserRole } from "@/lib/activity-utils";
 
-export interface LogActivityOptions {
+export interface LogActivityOptions<K extends EventType = EventType> {
   userRole?: UserRole;
   userId?: string | null;
-  metadata?: ParsedMetadata;
+  metadata?: PayloadOf<K>;
   grade?: string | null;
   stream?: string | null;
 }
@@ -35,9 +35,12 @@ export function resolveAttribution(
 }
 
 /**
- * Writes one activity event. Logging never fails the calling action.
+ * Writes one activity event. The metadata payload is keyed to the event type
+ * (PayloadOf<K>), so hand-assembling the wrong fields is a compile error —
+ * the vocabulary in lib/activity-utils is the one contract. Logging never
+ * fails the calling action.
  */
-export async function logActivity(eventType: EventType, options: LogActivityOptions = {}) {
+export async function logActivity<K extends EventType>(eventType: K, options: LogActivityOptions<K> = {}) {
   try {
     const { userRole, userId } = resolveAttribution(currentIdentity(), options);
 

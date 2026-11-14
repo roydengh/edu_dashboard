@@ -220,7 +220,6 @@ export const uploadPerformanceCSV = teacherAction(
     await logActivity("performance_upload", {
       metadata: {
         uploadId,
-        streamKey: stream,
         term,
         studentCount,
         subjectCount: subjects.length,

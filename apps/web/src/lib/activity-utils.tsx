@@ -126,47 +126,29 @@ export type PayloadOf<K extends EventType> = EventPayloads[K];
 
 export type UserRole = "student" | "teacher" | "system";
 
-/** Read-side metadata: tolerant by design. Legacy rows may carry retired field
- * names (grade once lived in metadata; student moves used the old/new names),
- * and describe() must never crash on old data. */
+/** Read-side metadata: the fields a feed sentence reads, tolerant by design.
+ * Legacy rows may carry retired field names (grade once lived in metadata;
+ * student moves used the old/new names), and describe() must never crash on
+ * old data. What a WRITER may send is EventPayloads — this bag is the read
+ * contract, not the write contract. */
 export interface ParsedMetadata {
-  fileId?: string | null;
   fileName?: string | null;
   filePath?: string | null;
-  folderId?: string | null;
   folderName?: string | null;
-  parentId?: string | null;
   parentName?: string | null;
-  announcementId?: string | null;
   announcementTitle?: string | null;
-  streamId?: string | null;
-  streamKey?: string | null;
   streamName?: string | null;
-  subjectName?: string | null;
+  streamKey?: string | null;
   subject?: string | null;
-  targetGrade?: string | null;
-  grade?: string | null;
-  sourceStreamId?: string | null;
   sourceStreamKey?: string | null;
   sourceStreamName?: string | null;
-  newStreamId?: string | null;
-  targetStreamId?: string | null;
-  targetStreamKey?: string | null;
   targetStreamName?: string | null;
-  targetStreamKeys?: string[] | null;
   fromGrade?: string | null;
   toGrade?: string | null;
   fromStream?: string | null;
   toStream?: string | null;
-  oldGrade?: string | null;
-  oldStream?: string | null;
-  newGrade?: string | null;
-  newStream?: string | null;
   oldName?: string | null;
   newName?: string | null;
-  newIcon?: string | null;
-  priority?: string | null;
-  details?: string | null;
   studentId?: string | null;
   username?: string | null;
   imported?: number | null;
@@ -177,10 +159,9 @@ export interface ParsedMetadata {
   deletedCount?: number | null;
   deletedReferences?: number | null;
   distributedCount?: number | null;
-  sharedFileId?: string | null;
-  uploadId?: string | null;
   term?: string | null;
-  studentIds?: string[] | null;
+  details?: string | null;
+  grade?: string | null;
 }
 
 export function parseMetadata(metadata: string): ParsedMetadata {

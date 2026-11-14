@@ -94,7 +94,6 @@ export const createAnnouncement = teacherAction(async (_teacher, data: CreateAnn
     metadata: {
       announcementId: id,
       announcementTitle: data.title,
-      targetGrade: data.targetGrade,
       priority: data.priority,
     },
     grade: data.targetGrade,
@@ -125,7 +124,6 @@ export const updateAnnouncement = teacherAction(async (_teacher, id: string, dat
     metadata: {
       announcementId: id,
       announcementTitle: data.title,
-      targetGrade: data.targetGrade,
       priority: data.priority,
     },
     grade: data.targetGrade,
@@ -144,7 +142,6 @@ export const deleteAnnouncement = teacherAction(async (_teacher, id: string) => 
     metadata: {
       announcementId: id,
       announcementTitle: announcement.title,
-      targetGrade: announcement.targetGrade,
       priority: announcement.priority,
     },
     grade: announcement.targetGrade,

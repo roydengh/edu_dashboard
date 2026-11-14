@@ -596,7 +596,6 @@ export async function distribute(
     metadata: {
       sharedFileId,
       fileName: input.originalName,
-      grade: opts.grade,
       subject: opts.subject,
       distributedCount: streamInfos.length,
       targetStreamKeys,
@@ -650,7 +649,6 @@ export async function deleteDistributed(sharedFileId: string): Promise<{ success
     metadata: {
       sharedFileId,
       fileName: sharedFile.originalName,
-      grade: sharedFile.grade,
       subject: sharedFile.subject,
       deletedReferences: linkedFiles.length,
     },

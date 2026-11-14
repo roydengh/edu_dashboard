@@ -203,10 +203,11 @@ export const updateStudent = teacherAction(
     await logActivity("student_updated", {
       metadata: {
         studentId: id,
-        oldGrade: student.grade,
-        oldStream: student.stream,
-        newGrade,
-        newStream,
+        username: student.username,
+        fromGrade: student.grade,
+        fromStream: student.stream,
+        toGrade: newGrade,
+        toStream: newStream,
       },
     });
 
@@ -272,7 +273,6 @@ export const deleteStudentsByGrade = teacherAction(async (_teacher, grade: strin
   await logActivity("students_deleted_by_grade", {
     metadata: {
       deletedCount: studentsToDelete.length,
-      grade,
     },
     grade,
   });
@@ -298,8 +298,6 @@ export const deleteStudentsByStream = teacherAction(async (_teacher, grade: stri
   await logActivity("students_deleted_by_stream", {
     metadata: {
       deletedCount: studentsToDelete.length,
-      grade,
-      streamKey: stream,
     },
     grade,
     stream,

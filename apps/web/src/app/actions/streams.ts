@@ -71,8 +71,8 @@ export const createStream = teacherAction(async (_teacher, key: string, name: st
       streamId: id,
       streamKey: key,
       streamName: name,
-      grade,
     },
+    grade,
   });
 
   return { success: true, id };
@@ -146,8 +146,8 @@ export const duplicateStream = teacherAction(async (_teacher, streamId: string, 
   await logActivity("stream_duplicated", {
     metadata: {
       sourceStreamId: streamId,
-      newStreamId,
-      streamKey: sourceStream.key,
+      targetStreamId: newStreamId,
+      sourceStreamKey: sourceStream.key,
       fromGrade: sourceStream.grade,
       toGrade: targetGrade,
     },
@@ -208,7 +208,8 @@ export const createMultipleStreams = teacherAction(async (_teacher, grade: strin
     await ensureSubjectFolders(grade, [...DEFAULT_SUBJECTS, ...extraSubjects]);
 
     await logActivity("stream_created", {
-      metadata: { streamId: id, streamKey: key, streamName: mapping.name, grade },
+      metadata: { streamId: id, streamKey: key, streamName: mapping.name },
+      grade,
     });
 
     created.push(key);
