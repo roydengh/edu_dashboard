@@ -17,6 +17,7 @@
 - `bun run db:studio` — Open Drizzle Studio
 - `bun run db:generate` — Generate migrations
 - `bun run db:migrate` — Run migrations
+- **Migration policy**: migrations are the fresh-provisioning path (`db:migrate` on a new DB); `db:push` is for dev iteration against an existing DB. On breaking schema changes, regenerate the baseline deliberately: delete `packages/db/src/migrations`, re-run `db:generate`, and diff-check the SQL against the schema.
 
 ## Notes
 - Uses catalog versions in root `package.json` for shared dependencies
