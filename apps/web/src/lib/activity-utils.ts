@@ -31,7 +31,8 @@ export type EventType =
   | "file_distributed"
   | "distributed_file_deleted"
   | "system"
-  | "performance_upload";
+  | "performance_upload"
+  | "data_reset";
 
 export type UserRole = "student" | "teacher" | "system";
 
@@ -172,6 +173,7 @@ export function getEventTypeLabel(eventType: EventType): string {
     distributed_file_deleted: "Distributed File Deleted",
     system: "System",
     performance_upload: "Performance Upload",
+    data_reset: "Data Reset",
   };
   return labels[eventType] || eventType;
 }

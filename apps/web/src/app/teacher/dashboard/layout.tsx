@@ -14,8 +14,6 @@ import { ModeToggle } from "@/components/mode-toggle";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@my-better-t-app/ui/components/sonner";
 import { logoutTeacher, getTeacherSession } from "@/app/actions/auth";
-import { clearAllFolders } from "@/app/actions/seed";
-import { toast } from "sonner";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -36,12 +34,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     router.push("/");
   }
 
-  async function handleClearAllFiles() {
-    if (!confirm("Delete ALL data? This will remove all students, files, folders, grades, streams, announcements, and chat data. This cannot be undone.")) return;
-    await clearAllFolders();
-    toast.success("All data cleared successfully");
-  }
-
   if (!authed) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -54,10 +46,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange storageKey="teacher-theme">
       <TooltipProvider>
         <SidebarProvider>
-          <TeacherSidebar
-            onLogout={handleLogout}
-            onClearAllFiles={handleClearAllFiles}
-          />
+          <TeacherSidebar onLogout={handleLogout} />
           <SidebarInset>
             <header className="flex h-12 items-center gap-3 border-b border-hairline-soft px-4">
               <SidebarTrigger />

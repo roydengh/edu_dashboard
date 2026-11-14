@@ -48,7 +48,6 @@ import {
   getFilesWithSubmissionCount,
   deleteFile,
 } from "@/app/actions/classroom-files";
-import { clearAllFolders } from "@/app/actions/seed";
 import {
   getStreams,
   addSubjectToStream,
@@ -274,15 +273,6 @@ export default function StudentFilesPage() {
       toast.error("Upload failed");
     }
     e.target.value = "";
-  }
-
-  async function handleClearAll() {
-    if (!confirm("Delete ALL folders and files? This cannot be undone.")) return;
-    await clearAllFolders();
-    toast.success("All folders and files deleted");
-    setCurrentFolderId(null);
-    setFolderPath([{ id: null, name: "Root" }]);
-    loadContent(null);
   }
 
   function formatFileSize(bytes: number) {

@@ -1,13 +1,14 @@
 // Internal seam of the classroom-files module: the Stored-file lifecycle
-// (see GLOSSARY.md) — put, get, copy, remove against the app's file storage.
-// Only classroom-files.ts, the delete paths in the actions, and these tests
-// import it; everything else goes through lib/classroom-files.
+// (see GLOSSARY.md) — put, get, copy, remove, clear against the app's file
+// storage. Only classroom-files.ts, the delete paths in the actions, the
+// Reset (lib/classroom-reset), and these tests import it; everything else
+// goes through lib/classroom-files.
 //
 // Ownership rule: the row that wrote the bytes owns them. Only the owner's
 // deletion removes a Stored file — deleting a reference (a distributed copy)
 // never touches a blob it does not own.
 
-import { copyFile, mkdir, readFile, unlink, writeFile } from "fs/promises";
+import { copyFile, mkdir, readFile, rm, unlink, writeFile } from "fs/promises";
 import { join } from "path";
 
 export type BlobKind = "classroom" | "teacher" | "shared";
@@ -27,6 +28,8 @@ export interface BlobStore {
   get(ref: BlobRef): Promise<Buffer>;
   remove(ref: BlobRef): Promise<void>;
   copy(from: BlobRef, to: BlobRef): Promise<void>;
+  /** Erase every Stored file this store holds; the roots are left empty. */
+  clear(): Promise<void>;
 }
 
 // Stored names are server-generated; the bytes' location comes from the kind,
@@ -84,6 +87,15 @@ export function createFsBlobStore(baseDir: string = process.cwd()): BlobStore {
       await mkdir(toDir, { recursive: true });
       await copyFile(join(root(from.kind), from.name), join(toDir, to.name));
     },
+    async clear() {
+      // The storage module owns where bytes live (GLOSSARY.md): the Reset
+      // wipes through this seam and never touches a path itself.
+      for (const dir of Object.values(RELATIVE_ROOTS)) {
+        const abs = join(baseDir, dir);
+        await rm(abs, { recursive: true, force: true });
+        await mkdir(abs, { recursive: true });
+      }
+    },
   };
 }
 
@@ -111,6 +123,9 @@ export function createMemoryBlobStore(): BlobStore {
       const data = blobs.get(key(safe(from)));
       if (!data) throw notFoundError(key(from));
       blobs.set(key(safe(to)), Buffer.from(data));
+    },
+    async clear() {
+      blobs.clear();
     },
   };
 }

@@ -6,7 +6,9 @@
     "dev": "next dev --port 3001",
     "build": "next build",
     "start": "next start",
-    "test": "bun test"
+    "test": "bun test",
+    "db:reset": "bun scripts/reset.ts",
+    "db:seed": "bun scripts/seed.ts"
   },
   "dependencies": {
     "@my-better-t-app/env": "workspace:*",

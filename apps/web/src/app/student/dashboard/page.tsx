@@ -18,7 +18,6 @@ import {
 import { FolderIcon, FileIcon, ArrowLeft, Upload, Download, LogOut, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { getFolders } from "@/app/actions/folders";
-import { seedIfEmpty } from "@/app/actions/seed";
 import { getStreams, type StreamWithSubjects } from "@/app/actions/streams";
 import { getAnnouncements, dismissAnnouncement, type Announcement } from "@/app/actions/announcements";
 import { getStudentSession, logoutStudent } from "@/app/actions/auth";
@@ -56,7 +55,6 @@ export default function StudentDashboardPage() {
       setSession(s);
       setAuthLoading(false);
       getStreams(s.grade).then(setStreamsData).catch(() => {});
-      seedIfEmpty().catch(() => {});
     }).catch(() => {
       setAuthLoading(false);
     });

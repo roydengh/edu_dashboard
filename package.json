@@ -32,7 +32,9 @@
     "db:push": "turbo -F @my-better-t-app/db db:push",
     "db:studio": "turbo -F @my-better-t-app/db db:studio",
     "db:generate": "turbo -F @my-better-t-app/db db:generate",
-    "db:migrate": "turbo -F @my-better-t-app/db db:migrate"
+    "db:migrate": "turbo -F @my-better-t-app/db db:migrate",
+    "db:reset": "turbo -F web db:reset",
+    "db:seed": "turbo -F web db:seed"
   },
   "dependencies": {
     "@my-better-t-app/env": "workspace:*",

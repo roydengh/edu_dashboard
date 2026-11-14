@@ -6,7 +6,7 @@ import { eq, and } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { teacherAction } from "@/lib/identity";
 import { logActivity } from "./activity";
-import { createSubjectFoldersForStream } from "./folders";
+import { ensureSubjectFolders } from "@/lib/folder-skeleton";
 import { STREAM_MAPPINGS, DEFAULT_SUBJECTS, STREAM_KEYS, STREAM_DEFAULT_SUBJECTS } from "@/lib/stream-mappings";
 
 export type StreamWithSubjects = {
@@ -140,7 +140,7 @@ export const duplicateStream = teacherAction(async (_teacher, streamId: string, 
 
   if (subjects.length > 0) {
     const subjectNames = subjects.map((s) => s.subjectName);
-    await createSubjectFoldersForStream(newStreamId, targetGrade, subjectNames);
+    await ensureSubjectFolders(targetGrade, subjectNames);
   }
 
   await logActivity("stream_duplicated", {
@@ -205,7 +205,7 @@ export const createMultipleStreams = teacherAction(async (_teacher, grade: strin
       });
     }
 
-    await createSubjectFoldersForStream(id, grade, [...DEFAULT_SUBJECTS, ...extraSubjects]);
+    await ensureSubjectFolders(grade, [...DEFAULT_SUBJECTS, ...extraSubjects]);
 
     await logActivity("stream_created", {
       metadata: { streamId: id, streamKey: key, streamName: mapping.name, grade },
@@ -259,7 +259,7 @@ export const addSubjectToStream = teacherAction(async (_teacher, streamId: strin
 
   const [stream] = await db.select().from(streams).where(eq(streams.id, streamId));
   if (stream) {
-    await createSubjectFoldersForStream(streamId, stream.grade, [subjectName]);
+    await ensureSubjectFolders(stream.grade, [subjectName]);
   }
 
   return { success: true };
@@ -294,7 +294,7 @@ export const bulkAddSubjectsToStream = teacherAction(async (_teacher, streamId: 
   if (newlyAdded.length > 0) {
     const [stream] = await db.select().from(streams).where(eq(streams.id, streamId));
     if (stream) {
-      await createSubjectFoldersForStream(streamId, stream.grade, newlyAdded);
+      await ensureSubjectFolders(stream.grade, newlyAdded);
     }
   }
 
@@ -351,7 +351,7 @@ export const bulkCopySubjectsToStreams = teacherAction(async (_teacher, sourceSt
     }
 
     if (newlyAdded.length > 0) {
-      await createSubjectFoldersForStream(targetId, targetStream.grade, newlyAdded);
+      await ensureSubjectFolders(targetStream.grade, newlyAdded);
     }
 
     if (addedCount > 0) {

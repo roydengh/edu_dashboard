@@ -23,7 +23,6 @@ import {
   Bell,
   Users,
   Activity,
-  Trash2,
   LogOut,
   Share2,
   LayoutDashboard,
@@ -77,10 +76,9 @@ const STORAGE_KEY = "teacher-sidebar-collapsed"
 
 interface TeacherSidebarProps {
   onLogout: () => void
-  onClearAllFiles: () => void
 }
 
-export function TeacherSidebar({ onLogout, onClearAllFiles }: TeacherSidebarProps) {
+export function TeacherSidebar({ onLogout }: TeacherSidebarProps) {
   const pathname = usePathname()
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => {
     if (typeof window === "undefined") return {}
@@ -207,16 +205,6 @@ export function TeacherSidebar({ onLogout, onClearAllFiles }: TeacherSidebarProp
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarSeparator />
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              tooltip="Clear All Files"
-              onClick={onClearAllFiles}
-              className="text-destructive hover:text-destructive hover:bg-destructive/10"
-            >
-              <Trash2 className="size-4" />
-              <span className="text-sm font-medium tracking-[-0.14px]">Clear All Files</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton
               tooltip="Logout"

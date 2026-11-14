@@ -9,56 +9,6 @@ import { blob } from "@/lib/classroom-blob";
 import { deleteSubmissionsForFile } from "@/lib/classroom-files";
 import { logActivity } from "./activity";
 
-const SUBJECT_SUBFOLDERS = ["Homeworks", "Assignments", "Projects"];
-
-export async function createSubjectFoldersForStream(
-  _streamId: string,
-  grade: string,
-  subjectNames: string[]
-) {
-  for (const subjectName of subjectNames) {
-    const existing = await db
-      .select()
-      .from(folders)
-      .where(and(isNull(folders.parentId), eq(folders.name, subjectName), eq(folders.grade, grade)))
-      .limit(1);
-
-    let subjectFolderId: string;
-    if (existing.length > 0) {
-      subjectFolderId = existing[0].id;
-    } else {
-      subjectFolderId = randomUUID();
-      await db.insert(folders).values({
-        id: subjectFolderId,
-        name: subjectName,
-        parentId: null,
-        grade,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      });
-    }
-
-    for (const subName of SUBJECT_SUBFOLDERS) {
-      const existingSub = await db
-        .select()
-        .from(folders)
-        .where(and(eq(folders.parentId, subjectFolderId), eq(folders.name, subName)))
-        .limit(1);
-
-      if (existingSub.length === 0) {
-        await db.insert(folders).values({
-          id: randomUUID(),
-          name: subName,
-          parentId: subjectFolderId,
-          grade,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        });
-      }
-    }
-  }
-}
-
 export async function getFolders(parentId: string | null, grade?: string) {
   if (parentId === null) {
     if (grade) {

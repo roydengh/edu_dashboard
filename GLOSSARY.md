@@ -53,3 +53,13 @@ _Avoid_: upload path, uploads folder (in code)
 **Report card**:
 The printable per-student card a teacher generates: learner and school details, one row per subject with the term's marks and NSC achievement level, overall average and level, and the generation date. Assembled from performance marks for a grade, stream, and term.
 _Avoid_: report data, report entry, report payload
+
+### Development operations
+
+**Reset**:
+The dev-only operation that erases all classroom data in one step — every table except Teacher sign-in and the activity log, plus every Stored file's bytes. The wipe list is derived from the schema against an explicit keep-list; it is never hand-listed. Reached only through the db:reset script; nothing in the deployed app can trigger it.
+_Avoid_: clear all folders, wipe (in code)
+
+**Seed**:
+The dev-only creation of first-run data: the Folder skeleton for every grade (grade × subject × Homeworks/Assignments/Projects). Reached only through the db:seed script; a classroom that already has folders refuses to be seeded.
+_Avoid_: bootstrap (in code)
