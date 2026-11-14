@@ -1,3 +1,5 @@
+import type { StudentPerformanceRow } from "@/app/actions/performance";
+
 export type AchievementLevel = {
   level: number;
   description: string;
@@ -25,7 +27,90 @@ export function getAchievementLevel(mark: number | null): number | null {
   return 1;
 }
 
-export function getAchievementLevelDescription(level: number | null): string {
-  if (level === null) return "N/A";
-  return ACHIEVEMENT_LEVELS.find((l) => l.level === level)?.description ?? "N/A";
+// ---------------------------------------------------------------------------
+// Report card assembly (GLOSSARY.md — Report card). Everything the reports
+// RPC does except the fetch: scope validation, student filtering, and the
+// card itself. Plain data in, plain result out; `now` is injected so the
+// generated date is testable. The stream's subject list drives the card —
+// a student's extra subject rows never surface.
+// ---------------------------------------------------------------------------
+
+export type SubjectReportEntry = {
+  subjectName: string;
+  examMark: number | null;
+  subjectAverage: number | null;
+  achievementLevel: number | null;
+};
+
+export type StudentReport = {
+  studentUsername: string;
+  studentNumber: string;
+  grade: string;
+  stream: string;
+  term: string;
+  subjects: SubjectReportEntry[];
+  overallAverage: number | null;
+  overallAchievementLevel: number | null;
+  generatedAt: string;
+};
+
+export function buildStudentReports(
+  grade: string,
+  stream: string,
+  term: string,
+  perfData: { students: StudentPerformanceRow[]; subjects: string[] },
+  studentUsernames: string[] | undefined,
+  now: Date,
+): { reports: StudentReport[]; error?: string } {
+  const validGrades = ["10", "11", "12"];
+  const validTerms = ["1", "2", "3", "4"];
+  if (!validGrades.includes(grade)) return { reports: [], error: "Invalid grade" };
+  if (!validTerms.includes(term)) return { reports: [], error: "Invalid term" };
+
+  if (perfData.students.length === 0) {
+    return { reports: [], error: "No performance data found for the selected grade, stream, and term" };
+  }
+
+  let filteredStudents: StudentPerformanceRow[] = perfData.students;
+  if (studentUsernames && studentUsernames.length > 0) {
+    const usernameSet = new Set(studentUsernames);
+    filteredStudents = perfData.students.filter((s) => usernameSet.has(s.studentUsername));
+    if (filteredStudents.length === 0) {
+      return { reports: [], error: "No matching students found" };
+    }
+  }
+
+  const generatedAt = now.toLocaleDateString("en-ZA", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+
+  const reports: StudentReport[] = filteredStudents.map((student) => {
+    const subjectEntries: SubjectReportEntry[] = perfData.subjects
+      .map((subjectName) => {
+        const s = student.subjects.find((sub) => sub.subjectName === subjectName);
+        return {
+          subjectName,
+          examMark: s?.examMark ?? null,
+          subjectAverage: s?.subjectAverage ?? null,
+          achievementLevel: getAchievementLevel(s?.subjectAverage ?? null),
+        };
+      })
+      .filter((entry) => student.subjects.some((s) => s.subjectName === entry.subjectName));
+
+    return {
+      studentUsername: student.studentUsername,
+      studentNumber: student.studentNumber,
+      grade,
+      stream,
+      term,
+      subjects: subjectEntries,
+      overallAverage: student.overallAverage,
+      overallAchievementLevel: getAchievementLevel(student.overallAverage),
+      generatedAt,
+    };
+  });
+
+  return { reports };
 }

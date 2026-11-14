@@ -47,3 +47,9 @@ _Avoid_: student file, uploaded file
 **Stored file**:
 The bytes behind any file record, kept in the app's file storage. Where those bytes live is the storage module's concern, never the caller's.
 _Avoid_: upload path, uploads folder (in code)
+
+### Reports
+
+**Report card**:
+The printable per-student card a teacher generates: learner and school details, one row per subject with the term's marks and NSC achievement level, overall average and level, and the generation date. Assembled from performance marks for a grade, stream, and term.
+_Avoid_: report data, report entry, report payload
