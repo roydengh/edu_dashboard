@@ -13,7 +13,7 @@
 import { getTableName, is, Table } from "drizzle-orm";
 import * as schema from "@my-better-t-app/db/schema";
 import type { BlobStore } from "./classroom-blob";
-import type { EventType, UserRole, ActivityMetadata } from "./activity-utils";
+import type { EventType, UserRole, ParsedMetadata } from "./activity-utils";
 
 // Reset keeps Teacher sign-in and the Attribution log; everything else goes.
 export const RESET_KEEP_TABLES: ReadonlySet<string> = new Set([
@@ -35,7 +35,7 @@ export function resetTables(all: unknown[], keep: ReadonlySet<string>): Table[] 
 export interface ResetDeps {
   db: { delete(table: Table): PromiseLike<unknown> };
   blobStore: BlobStore;
-  log: (eventType: EventType, options?: { userRole?: UserRole; metadata?: ActivityMetadata }) => Promise<void>;
+  log: (eventType: EventType, options?: { userRole?: UserRole; metadata?: ParsedMetadata }) => Promise<void>;
 }
 
 /**

@@ -9,12 +9,12 @@ import { randomUUID } from "crypto";
 import { db } from "@my-better-t-app/db";
 import { activityLogs } from "@my-better-t-app/db/schema";
 import { currentIdentity, type Identity } from "@/lib/identity";
-import type { EventType, UserRole, ActivityMetadata } from "@/lib/activity-utils";
+import type { EventType, UserRole, ParsedMetadata } from "@/lib/activity-utils";
 
 export interface LogActivityOptions {
   userRole?: UserRole;
   userId?: string | null;
-  metadata?: ActivityMetadata;
+  metadata?: ParsedMetadata;
   grade?: string | null;
   stream?: string | null;
 }

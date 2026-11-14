@@ -4,6 +4,7 @@ import { Label } from "@my-better-t-app/ui/components/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@my-better-t-app/ui/components/card";
 import { X, Filter } from "lucide-react";
 import type { ActivityFilters as ActivityFiltersType, EventType, UserRole } from "@/lib/activity-utils";
+import { filterGroups } from "@/lib/activity-utils";
 
 interface ActivityFiltersProps {
   filters: ActivityFiltersType;
@@ -12,23 +13,9 @@ interface ActivityFiltersProps {
   onClearFilters: () => void;
 }
 
-const EVENT_TYPES: { value: EventType; label: string }[] = [
-  { value: "submission", label: "Submissions" },
-  { value: "download", label: "Downloads" },
-  { value: "upload", label: "Uploads" },
-  { value: "folder_created", label: "Folders Created" },
-  { value: "folder_deleted", label: "Folders Deleted" },
-  { value: "file_deleted", label: "Files Deleted" },
-  { value: "announcement_created", label: "Announcements Created" },
-  { value: "announcement_updated", label: "Announcements Updated" },
-  { value: "announcement_deleted", label: "Announcements Deleted" },
-  { value: "announcement_dismissed", label: "Announcements Dismissed" },
-  { value: "teacher_login", label: "Teacher Logins" },
-  { value: "teacher_created", label: "Teacher Created" },
-  { value: "stream_created", label: "Streams Created" },
-  { value: "stream_deleted", label: "Streams Deleted" },
-  { value: "system", label: "System Events" },
-];
+// Every event chip derives from the registry (lib/activity-utils), grouped —
+// a new filterable event shows up here without touching this file.
+const FILTER_GROUPS = filterGroups();
 
 const USER_ROLES: { value: UserRole; label: string }[] = [
   { value: "student", label: "Students" },
@@ -100,23 +87,27 @@ export function ActivityFilters({
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div>
-          <Label className="text-xs text-muted-foreground mb-2 block">Event Type</Label>
-          <div className="flex flex-wrap gap-2">
-            {EVENT_TYPES.map((type) => (
-              <button
-                key={type.value}
-                onClick={() => toggleEventType(type.value)}
-                className={`px-2.5 py-1 text-xs rounded-[100px] font-bold tracking-[-0.14px] border transition-colors ${
-                  filters.eventTypes?.includes(type.value)
-                    ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-background hover:bg-surface-soft border-hairline-soft"
-                }`}
-              >
-                {type.label}
-              </button>
-            ))}
-          </div>
+        <div className="space-y-3">
+          {FILTER_GROUPS.map((group) => (
+            <div key={group.group}>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">{group.label}</Label>
+              <div className="flex flex-wrap gap-2">
+                {group.events.map((type) => (
+                  <button
+                    key={type.value}
+                    onClick={() => toggleEventType(type.value)}
+                    className={`px-2.5 py-1 text-xs rounded-[100px] font-bold tracking-[-0.14px] border transition-colors ${
+                      filters.eventTypes?.includes(type.value)
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-background hover:bg-surface-soft border-hairline-soft"
+                    }`}
+                  >
+                    {type.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
 
         <div>

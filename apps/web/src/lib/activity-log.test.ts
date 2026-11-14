@@ -4,7 +4,7 @@
 
 import { describe, test, expect, afterAll } from "bun:test";
 import { eq, like, sql } from "drizzle-orm";
-import type { ActivityMetadata } from "./activity-utils";
+import type { ParsedMetadata } from "./activity-utils";
 import { resolveAttribution, logActivity } from "./activity-log";
 import { runAs } from "./identity";
 import { db } from "@my-better-t-app/db";
@@ -118,7 +118,7 @@ describeDb("logActivity — writes what the feed reads", () => {
       logActivity("teacher_login", {
         userRole: "teacher",
         userId,
-        metadata: circular as unknown as ActivityMetadata,
+        metadata: circular as unknown as ParsedMetadata,
       }),
     ).resolves.toBeUndefined();
 
