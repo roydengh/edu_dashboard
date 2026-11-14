@@ -60,7 +60,7 @@ import type { GradeStatistics } from "@/lib/academic";
 type Folder = { id: string; name: string; parentId: string | null; grade: string; createdAt: Date; updatedAt: Date };
 type FileWithCount = { id: string; name: string; originalName: string; mimeType: string; size: number; folderId: string | null; uploadedBy: string | null; description: string | null; createdAt: Date; downloadCount: number };
 
-export default function StudentFilesPage() {
+export default function ClassroomFilesPage() {
   const searchParams = useSearchParams();
   const preselectedGrade = searchParams.get("grade");
   const preselectedStream = searchParams.get("stream");

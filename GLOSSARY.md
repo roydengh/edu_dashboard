@@ -50,6 +50,10 @@ _Avoid_: event list, event enum, event type union (in prose)
 
 ### Files & assignments
 
+**Classroom files**:
+The records that live in the classroom folder tree — teacher material and student work, whatever folder they sit in. The teacher's classroom-files page browses them all; a student sees only their own work plus teacher material.
+_Avoid_: student files
+
 **Distributed file**:
 A file a teacher has made available to a grade and subject through a distribution. Stored once, no matter how many places it surfaces.
 _Avoid_: shared file

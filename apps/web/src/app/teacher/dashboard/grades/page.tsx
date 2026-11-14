@@ -7,7 +7,7 @@ export default function GradesRedirectPage() {
   const router = useRouter();
 
   useEffect(() => {
-    router.replace("/teacher/dashboard/student-files" as any);
+    router.replace("/teacher/dashboard/classroom-files" as any);
   }, [router]);
 
   return null;

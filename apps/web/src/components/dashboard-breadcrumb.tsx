@@ -6,7 +6,7 @@ import { ChevronRight } from "lucide-react"
 const labelMap: Record<string, string> = {
   dashboard: "Dashboard",
   files: "My Files",
-  "student-files": "Student Files",
+  "classroom-files": "Classroom Files",
   streams: "Manage Streams",
   announcements: "Announcements",
   students: "Manage Students",
