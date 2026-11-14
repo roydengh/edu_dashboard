@@ -7,6 +7,7 @@ import {
   TEACHER_UPLOAD_POLICY,
   validateUpload,
   resolveAssignmentState,
+  studentCanAccess,
 } from "./classroom-files";
 
 describe("validateUpload", () => {
@@ -40,6 +41,20 @@ describe("validateUpload", () => {
 
   test("the two policies share one MIME list", () => {
     expect(CLASSROOM_UPLOAD_POLICY.mimeTypes).toBe(TEACHER_UPLOAD_POLICY.mimeTypes);
+  });
+});
+
+describe("studentCanAccess", () => {
+  test("teacher material is public", () => {
+    expect(studentCanAccess(null, "student042")).toBe(true);
+  });
+
+  test("a student may access their own work", () => {
+    expect(studentCanAccess("student042", "student042")).toBe(true);
+  });
+
+  test("another student's work is off limits", () => {
+    expect(studentCanAccess("student041", "student042")).toBe(false);
   });
 });
 

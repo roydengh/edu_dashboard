@@ -244,9 +244,17 @@ export async function classroomFiles(folderId: string | null) {
   return db.select().from(files).where(eq(files.folderId, folderId)).orderBy(files.name);
 }
 
+/** The student access rule over classroom files: teacher material is public;
+ * a student's own work is the only student work they may touch. `uploadedBy`
+ * carries the owning student's username exactly as submitWork wrote it —
+ * never a display name. */
+export function studentCanAccess(uploadedBy: string | null, studentUsername: string): boolean {
+  return uploadedBy === null || uploadedBy === studentUsername;
+}
+
 export async function studentFiles(studentUsername: string, folderId: string | null) {
   const folderCondition = folderId === null ? isNull(files.folderId) : eq(files.folderId, folderId);
-  // A student sees their own work plus teacher material in the folder.
+  // studentCanAccess in SQL form: teacher material plus the student's own work.
   return db
     .select()
     .from(files)

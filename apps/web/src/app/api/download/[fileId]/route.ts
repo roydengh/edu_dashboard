@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getIdentity } from "@/lib/identity";
-import { claimDownload, getFileForDownload, readStoredFile } from "@/lib/classroom-files";
+import { claimDownload, getFileForDownload, readStoredFile, studentCanAccess } from "@/lib/classroom-files";
 
 // Thin adapter: identity checks + binary streaming. Lookup, download-once
 // tracking, and storage resolution live in the classroom-files module.
@@ -20,7 +20,7 @@ export async function GET(
     if (!identity) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
-    if (identity.kind === "student" && file.uploadedBy !== null && file.uploadedBy !== identity.student.username) {
+    if (identity.kind === "student" && !studentCanAccess(file.uploadedBy, identity.student.username)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
