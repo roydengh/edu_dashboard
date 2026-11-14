@@ -8,35 +8,7 @@ import { distributeFile } from "@/app/actions/sharedFiles";
 import { db } from "@my-better-t-app/db";
 import { teacherFiles } from "@my-better-t-app/db/schema";
 import { eq } from "drizzle-orm";
-
-const MAX_FILE_SIZE = 100 * 1024 * 1024;
-
-const ALLOWED_FILE_TYPES = [
-  "application/pdf",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "application/vnd.ms-excel",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  "application/vnd.ms-powerpoint",
-  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-  "text/plain",
-  "text/csv",
-  "image/jpeg",
-  "image/jpg",
-  "image/png",
-  "image/gif",
-  "image/webp",
-  "application/zip",
-  "application/x-rar-compressed",
-  "application/x-7z-compressed",
-  "text/javascript",
-  "application/javascript",
-  "text/html",
-  "text/css",
-  "application/json",
-  "text/xml",
-  "application/xml",
-];
+import { TEACHER_UPLOAD_POLICY, validateUpload } from "@/lib/classroom-files";
 
 export async function POST(request: NextRequest) {
   try {
@@ -72,12 +44,11 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "No file provided" }, { status: 400 });
       }
 
-      if (file.size > MAX_FILE_SIZE) {
-        return NextResponse.json({ error: "File too large (max 100MB)" }, { status: 413 });
-      }
-
-      const fileType = file.type.toLowerCase();
-      if (!ALLOWED_FILE_TYPES.includes(fileType)) {
+      const uploadCheck = validateUpload(file, TEACHER_UPLOAD_POLICY);
+      if (!uploadCheck.ok) {
+        if (uploadCheck.reason === "too_large") {
+          return NextResponse.json({ error: "File too large (max 100MB)" }, { status: 413 });
+        }
         return NextResponse.json({ error: "Invalid file type" }, { status: 415 });
       }
 
