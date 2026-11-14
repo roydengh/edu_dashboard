@@ -4,6 +4,20 @@ A teacher/student classroom tool: teachers distribute files and assignments to g
 
 ## Language
 
+### Academic spine
+
+**Grade**:
+One of the three school years the tool serves — "10", "11", "12". The whitelist lives once, in lib/academic; every grade-scoped filter, folder, and validation derives from it.
+_Avoid_: year, form, class (class is overloaded)
+
+**Stream**:
+A class group within a Grade, identified by a key ("A"–"E") with a name and an icon; owns its Subjects through stream-subject rows.
+_Avoid_: class, section, group
+
+**Subject**:
+A school subject attached to Streams of a Grade; the middle level of the folder skeleton (grade × subject × Homeworks/Assignments/Projects). The canonical list is the SUBJECTS constant in lib/academic.
+_Avoid_: course, learning area
+
 ### People
 
 **Teacher**:

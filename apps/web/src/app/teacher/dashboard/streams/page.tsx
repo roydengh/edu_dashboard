@@ -38,7 +38,7 @@ import {
   Pencil,
 } from "lucide-react";
 import { toast } from "sonner";
-import { SUBJECTS } from "@/app/actions/subjects";
+import { GRADES, SUBJECTS } from "@/lib/academic";
 import {
   getStreams,
   createStream,
@@ -58,7 +58,7 @@ import {
   STREAM_KEYS,
   AVAILABLE_ICONS,
   type StreamIcon,
-} from "@/lib/stream-mappings";
+} from "@/lib/academic";
 
 const ICON_COMPONENTS: Record<string, React.ComponentType<{ className?: string }>> = {
   Beaker,
@@ -462,7 +462,7 @@ export default function StreamsPage() {
         </div>
       ) : (
         <div className="space-y-8">
-          {["10", "11", "12"].map((grade) => {
+          {GRADES.map((grade) => {
             const gradeStreams = streamsData.filter((s) => s.grade === grade);
             if (gradeStreams.length === 0) return null;
 

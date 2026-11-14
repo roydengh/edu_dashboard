@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@my-better-t-app/ui/co
 import { X, Filter } from "lucide-react";
 import type { ActivityFilters as ActivityFiltersType, EventType, UserRole } from "@/lib/activity-utils";
 import { filterGroups } from "@/lib/activity-utils";
+import { GRADES, STREAM_KEYS } from "@/lib/academic";
 
 interface ActivityFiltersProps {
   filters: ActivityFiltersType;
@@ -14,7 +15,8 @@ interface ActivityFiltersProps {
 }
 
 // Every event chip derives from the registry (lib/activity-utils), grouped —
-// a new filterable event shows up here without touching this file.
+// a new filterable event shows up here without touching this file. Grade and
+// stream chips derive from the academic spine (lib/academic).
 const FILTER_GROUPS = filterGroups();
 
 const USER_ROLES: { value: UserRole; label: string }[] = [
@@ -22,10 +24,6 @@ const USER_ROLES: { value: UserRole; label: string }[] = [
   { value: "teacher", label: "Teachers" },
   { value: "system", label: "System" },
 ];
-
-const GRADES = ["10", "11", "12"];
-
-const STREAMS = ["A", "B", "C", "D", "E"];
 
 export function ActivityFilters({
   filters,
@@ -151,7 +149,7 @@ export function ActivityFilters({
         <div>
           <Label className="text-xs text-muted-foreground mb-2 block">Stream</Label>
           <div className="flex flex-wrap gap-2">
-            {STREAMS.map((stream) => (
+            {STREAM_KEYS.map((stream) => (
               <button
                 key={stream}
                 onClick={() => toggleStream(stream)}

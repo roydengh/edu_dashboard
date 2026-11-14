@@ -1,4 +1,5 @@
 import type { StudentPerformanceRow } from "@/app/actions/performance";
+import { GRADES, TERMS } from "./academic";
 
 export type AchievementLevel = {
   level: number;
@@ -62,8 +63,8 @@ export function buildStudentReports(
   studentUsernames: string[] | undefined,
   now: Date,
 ): { reports: StudentReport[]; error?: string } {
-  const validGrades = ["10", "11", "12"];
-  const validTerms = ["1", "2", "3", "4"];
+  const validGrades = GRADES;
+  const validTerms = TERMS;
   if (!validGrades.includes(grade)) return { reports: [], error: "Invalid grade" };
   if (!validTerms.includes(term)) return { reports: [], error: "Invalid term" };
 

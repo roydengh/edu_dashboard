@@ -7,7 +7,7 @@ import { randomUUID } from "crypto";
 import { teacherAction, teacherQuery } from "@/lib/identity";
 import { logActivity } from "@/lib/activity-log";
 import { getStreams } from "./streams";
-import { SUBJECTS } from "./subjects";
+import { GRADES, SUBJECTS, TERMS } from "@/lib/academic";
 
 export type PerformanceMark = {
   id: string;
@@ -58,8 +58,8 @@ function calculateAverage(assignment: number | null, test: number | null, exam: 
 
 export const uploadPerformanceCSV = teacherAction(
   async (_teacher, csvText: string, grade: string, stream: string, term: string, overwrite: boolean) => {
-    const validGrades = ["10", "11", "12"];
-    const validTerms = ["1", "2", "3", "4"];
+    const validGrades = GRADES;
+    const validTerms = TERMS;
     if (!validGrades.includes(grade)) return { success: false, error: "Invalid grade" };
     if (!validTerms.includes(term)) return { success: false, error: "Invalid term" };
 

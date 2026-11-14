@@ -7,6 +7,7 @@ import { randomUUID } from "crypto";
 import { teacherAction, teacherQuery } from "@/lib/identity";
 import { logActivity } from "@/lib/activity-log";
 import { getStreams } from "./streams";
+import { GRADES } from "@/lib/academic";
 
 export type Student = {
   id: string;
@@ -31,7 +32,7 @@ export const importStudentsFromCSV = teacherAction(async (_teacher, csvText: str
   }
 
   const allStreams = await getStreams();
-  const validGrades = ["10", "11", "12"];
+  const validGrades = GRADES;
 
   let imported = 0;
   let skipped = 0;
@@ -106,7 +107,7 @@ export const createStudent = teacherAction(
       return { success: false, error: "All fields are required" };
     }
 
-    const validGrades = ["10", "11", "12"];
+    const validGrades = GRADES;
     if (!validGrades.includes(grade)) {
       return { success: false, error: "Invalid grade. Must be 10, 11, or 12" };
     }
@@ -184,7 +185,7 @@ export const updateStudent = teacherAction(
     const newGrade = updates.grade || student.grade;
     const newStream = updates.stream || student.stream;
 
-    const validGrades = ["10", "11", "12"];
+    const validGrades = GRADES;
     if (updates.grade && !validGrades.includes(updates.grade)) {
       return { success: false, error: "Invalid grade" };
     }
@@ -259,7 +260,7 @@ export const bulkDeleteStudents = teacherAction(async (_teacher, studentIds: str
 });
 
 export const deleteStudentsByGrade = teacherAction(async (_teacher, grade: string) => {
-  const validGrades = ["10", "11", "12"];
+  const validGrades = GRADES;
   if (!validGrades.includes(grade)) {
     return { success: false, error: "Invalid grade" };
   }
@@ -281,7 +282,7 @@ export const deleteStudentsByGrade = teacherAction(async (_teacher, grade: strin
 });
 
 export const deleteStudentsByStream = teacherAction(async (_teacher, grade: string, stream: string) => {
-  const validGrades = ["10", "11", "12"];
+  const validGrades = GRADES;
   if (!validGrades.includes(grade)) {
     return { success: false, error: "Invalid grade" };
   }

@@ -7,7 +7,7 @@ import { randomUUID } from "crypto";
 import { teacherAction } from "@/lib/identity";
 import { logActivity } from "@/lib/activity-log";
 import { ensureSubjectFolders } from "@/lib/folder-skeleton";
-import { STREAM_MAPPINGS, DEFAULT_SUBJECTS, STREAM_KEYS, STREAM_DEFAULT_SUBJECTS } from "@/lib/stream-mappings";
+import { STREAM_MAPPINGS, DEFAULT_SUBJECTS, STREAM_KEYS, STREAM_DEFAULT_SUBJECTS } from "@/lib/academic";
 
 export type StreamWithSubjects = {
   id: string;

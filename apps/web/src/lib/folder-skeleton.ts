@@ -9,13 +9,12 @@ import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@my-better-t-app/db";
 import { folders } from "@my-better-t-app/db/schema";
 import { randomUUID } from "crypto";
-import { SUBJECTS } from "@/app/actions/subjects";
+import { GRADES, SUBJECTS } from "@/lib/academic";
 
-export const GRADES = ["10", "11", "12"];
 export const SUBJECT_SUBFOLDERS = ["Homeworks", "Assignments", "Projects"];
 
 /** Idempotent: create each subject folder (grade-scoped) and its subfolders when missing. */
-export async function ensureSubjectFolders(grade: string, subjectNames: string[]) {
+export async function ensureSubjectFolders(grade: string, subjectNames: readonly string[]) {
   for (const subjectName of subjectNames) {
     const existing = await db
       .select()

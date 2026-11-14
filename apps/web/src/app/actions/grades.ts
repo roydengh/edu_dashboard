@@ -1,86 +1,41 @@
 "use server";
 
 import { db } from "@my-better-t-app/db";
-import { students, streams, streamSubjects } from "@my-better-t-app/db/schema";
-import { eq, and } from "drizzle-orm";
+import { students, streams, streamSubjects, announcements } from "@my-better-t-app/db/schema";
+import { gt, isNull, or, sql } from "drizzle-orm";
 import { teacherQuery } from "@/lib/identity";
+import { buildGradeStatistics, type GradeStatistics } from "@/lib/academic";
 
-export type GradeStatistics = {
-  grade: string;
-  studentCount: number;
-  streamCount: number;
-  streams: {
-    id: string;
-    key: string;
-    name: string;
-    icon: string;
-    studentCount: number;
-    subjects: string[];
-  }[];
-};
+// Thin teacher RPCs over lib/academic: the assembly is the pure
+// buildGradeStatistics; every table is fetched at most once.
 
 export const getGradeStatistics = teacherQuery(async (): Promise<GradeStatistics[]> => {
-  const grades = ["10", "11", "12"];
-  const result: GradeStatistics[] = [];
+  const [studentRows, streamRows, subjectRows] = await Promise.all([
+    db.select({ grade: students.grade, stream: students.stream }).from(students),
+    db
+      .select({ id: streams.id, key: streams.key, name: streams.name, icon: streams.icon, grade: streams.grade })
+      .from(streams),
+    db.select({ streamId: streamSubjects.streamId, subjectName: streamSubjects.subjectName }).from(streamSubjects),
+  ]);
 
-  for (const grade of grades) {
-    const gradeStudents = await db
-      .select()
-      .from(students)
-      .where(eq(students.grade, grade));
-
-    const gradeStreams = await db
-      .select()
-      .from(streams)
-      .where(eq(streams.grade, grade));
-
-    const allSubjects = await db.select().from(streamSubjects);
-
-    const streamsData = await Promise.all(
-      gradeStreams.map(async (stream) => {
-        const streamStudents = await db
-          .select()
-          .from(students)
-          .where(and(eq(students.grade, grade), eq(students.stream, stream.key)));
-
-        const subjects = allSubjects
-          .filter((s) => s.streamId === stream.id)
-          .map((s) => s.subjectName);
-
-        return {
-          id: stream.id,
-          key: stream.key,
-          name: stream.name,
-          icon: stream.icon,
-          studentCount: streamStudents.length,
-          subjects,
-        };
-      })
-    );
-
-    result.push({
-      grade,
-      studentCount: gradeStudents.length,
-      streamCount: gradeStreams.length,
-      streams: streamsData,
-    });
-  }
-
-  return result;
+  return buildGradeStatistics(studentRows, streamRows, subjectRows);
 }, []);
 
 export const getTotalStudentCount = teacherQuery(async (): Promise<number> => {
-  const result = await db.select().from(students);
-  return result.length;
+  const [row] = await db.select({ count: sql<number>`count(*)` }).from(students);
+  return Number(row?.count ?? 0);
 }, 0);
 
 export const getTotalStreamCount = teacherQuery(async (): Promise<number> => {
-  const result = await db.select().from(streams);
-  return result.length;
+  const [row] = await db.select({ count: sql<number>`count(*)` }).from(streams);
+  return Number(row?.count ?? 0);
 }, 0);
 
+// "Active" mirrors getActiveAnnouncements: no expiry, or not yet expired.
 export const getActiveAnnouncementCount = teacherQuery(async (): Promise<number> => {
-  const { getActiveAnnouncements } = await import("./announcements");
-  const announcements = await getActiveAnnouncements();
-  return announcements.length;
+  const [row] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(announcements)
+    .where(or(isNull(announcements.expiresAt), gt(announcements.expiresAt, new Date())));
+  return Number(row?.count ?? 0);
 }, 0);
