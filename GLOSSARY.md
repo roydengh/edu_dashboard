@@ -29,3 +29,21 @@ _Avoid_: session_id, anonymous session, session cookie
 **Attribution**:
 The record of which teacher performed an action, written automatically when the action runs.
 _Avoid_: user id, audit trail
+
+### Files & assignments
+
+**Distributed file**:
+A file a teacher has made available to a grade and subject through a distribution. Stored once, no matter how many places it surfaces.
+_Avoid_: shared file
+
+**Assignment**:
+A distributed file that students submit work against — one that carries a category and a due date. Its lifecycle is open → closed (due date passed, every student submitted, or a teacher closed it manually).
+_Avoid_: shared file, project, homework
+
+**Submission**:
+The work one student has submitted for an assignment. A student may submit more than once; each upload is its own submission.
+_Avoid_: student file, uploaded file
+
+**Stored file**:
+The bytes behind any file record, kept in the app's file storage. Where those bytes live is the storage module's concern, never the caller's.
+_Avoid_: upload path, uploads folder (in code)

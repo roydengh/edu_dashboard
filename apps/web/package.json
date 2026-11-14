@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev --port 3001",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test": "bun test"
   },
   "dependencies": {
     "@my-better-t-app/env": "workspace:*",
@@ -25,9 +26,11 @@
   "devDependencies": {
     "@my-better-t-app/config": "workspace:*",
     "@tailwindcss/postcss": "^4.1.18",
+    "@types/bun": "^1.4.4",
     "@types/node": "^20",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "bun-types": "^1.4.4",
     "tailwindcss": "catalog:",
     "typescript": "catalog:"
   }

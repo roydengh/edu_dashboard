@@ -290,17 +290,38 @@ export type MutationResult = { success: boolean; error?: string };
  * handler's R with { success; error? } so callers can read result.success and
  * result.error without narrowing (matching the pre-wrapper call-site style).
  */
+// Wrapper cores — internal seams used by their own tests, so wrapper behavior
+// (error shapes, attribution context) is testable without a request scope.
+
+export async function runTeacherAction<A extends unknown[], R>(
+  teacher: Teacher | null,
+  handler: (teacher: Teacher, ...args: A) => Promise<R>,
+  args: A,
+): Promise<R & MutationResult> {
+  if (!teacher) {
+    return { success: false, error: "Unauthorized" } as R & MutationResult;
+  }
+  return runAs({ kind: "teacher", teacher }, () => handler(teacher, ...args)) as Promise<
+    R & MutationResult
+  >;
+}
+
+export async function runTeacherQuery<A extends unknown[], R>(
+  teacher: Teacher | null,
+  handler: (teacher: Teacher, ...args: A) => Promise<R>,
+  args: A,
+  fallback: R,
+): Promise<R> {
+  if (!teacher) return fallback;
+  return runAs({ kind: "teacher", teacher }, () => handler(teacher, ...args));
+}
+
 export function teacherAction<A extends unknown[], R>(
   handler: (teacher: Teacher, ...args: A) => Promise<R>,
 ): (...args: A) => Promise<R & MutationResult> {
   return async (...args: A) => {
     const teacher = await getCurrentTeacher();
-    if (!teacher) {
-      return { success: false, error: "Unauthorized" } as R & MutationResult;
-    }
-    return runAs({ kind: "teacher", teacher }, () => handler(teacher, ...args)) as Promise<
-      R & MutationResult
-    >;
+    return runTeacherAction(teacher, handler, args);
   };
 }
 
@@ -310,7 +331,6 @@ export function teacherQuery<A extends unknown[], R>(
 ): (...args: A) => Promise<R> {
   return async (...args: A) => {
     const teacher = await getCurrentTeacher();
-    if (!teacher) return fallback;
-    return runAs({ kind: "teacher", teacher }, () => handler(teacher, ...args));
+    return runTeacherQuery(teacher, handler, args, fallback);
   };
 }
