@@ -18,7 +18,10 @@ const scrypt = promisify(scryptCallback) as (
 
 export const TEACHER_COOKIE = "teacher_session";
 export const STUDENT_COOKIE = "student_session";
-export const DEVICE_COOKIE = "session_id";
+export const DEVICE_COOKIE = "device_session";
+// Pre-rename device cookie name. Read once more for migration, then cleared —
+// "session_id" is on GLOSSARY.md's avoid-list.
+const LEGACY_DEVICE_COOKIE = "session_id";
 
 const TEACHER_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days (ADR-0001)
 const STUDENT_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours, unchanged
@@ -243,20 +246,25 @@ export async function getIdentity(storeOverride?: CookieStore): Promise<Identity
 /**
  * Anonymous per-browser identifier ("Device session" in GLOSSARY.md) used for
  * announcement dismissal dedup and download-once tracking. Mints and sets the
- * cookie when absent. This is identity plumbing, not authentication.
+ * cookie when absent; a device still carrying the pre-rename session_id cookie
+ * is migrated to the new name. This is identity plumbing, not authentication.
  */
 export async function getOrCreateDeviceSessionId(storeOverride?: CookieStore): Promise<string> {
   const s = await store(storeOverride);
-  let sessionId = s.get(DEVICE_COOKIE)?.value;
-  if (!sessionId) {
-    sessionId = randomUUID();
-    s.set(DEVICE_COOKIE, sessionId, {
-      httpOnly: true,
-      sameSite: "lax",
-      maxAge: DEVICE_TTL_SECONDS,
-      path: "/",
-    });
-  }
+  // Migration: a device carrying the pre-rename cookie keeps its identity —
+  // adopt the old value under the new name and clear the old cookie, so
+  // dismissal/download state keyed by the value survives the rename.
+  const legacy = s.get(LEGACY_DEVICE_COOKIE)?.value;
+  if (legacy) s.delete(LEGACY_DEVICE_COOKIE);
+  const current = s.get(DEVICE_COOKIE)?.value;
+  if (current) return current;
+  const sessionId = legacy ?? randomUUID();
+  s.set(DEVICE_COOKIE, sessionId, {
+    httpOnly: true,
+    sameSite: "lax",
+    maxAge: DEVICE_TTL_SECONDS,
+    path: "/",
+  });
   return sessionId;
 }
 

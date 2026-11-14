@@ -61,6 +61,26 @@ describe("identity — pure surface", () => {
     expect(store.get(DEVICE_COOKIE)?.value).toBe(first);
   });
 
+  test("device session adopts a legacy session_id cookie under the new name", async () => {
+    const store = createMemoryStore();
+    // The literal is deliberate: "session_id" is the pre-rename cookie name
+    // this migration must keep honoring.
+    store.set("session_id", "dc3f1c9e-8a2b-4c7d-9e0f-1a2b3c4d5e6f");
+    const sessionId = await getOrCreateDeviceSessionId(store);
+    expect(sessionId).toBe("dc3f1c9e-8a2b-4c7d-9e0f-1a2b3c4d5e6f");
+    expect(store.get(DEVICE_COOKIE)?.value).toBe(sessionId);
+    expect(store.get("session_id")).toBeUndefined();
+  });
+
+  test("device session prefers the current cookie and clears the legacy one when both exist", async () => {
+    const store = createMemoryStore();
+    store.set("session_id", "legacy-value");
+    store.set(DEVICE_COOKIE, "current-value");
+    const sessionId = await getOrCreateDeviceSessionId(store);
+    expect(sessionId).toBe("current-value");
+    expect(store.get("session_id")).toBeUndefined();
+  });
+
   test("unauthorized mutation maps to the one error shape", async () => {
     let handlerRan = false;
     const result = await runTeacherAction(
