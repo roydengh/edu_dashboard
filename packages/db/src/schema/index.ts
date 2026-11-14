@@ -104,48 +104,6 @@ export const activityLogs = pgTable("activity_logs", {
   stream: text("stream"),
 });
 
-export const chatRooms = pgTable("chat_rooms", {
-  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
-  type: text("type").notNull(),
-  grade: text("grade"),
-  stream: text("stream"),
-  name: text("name").notNull(),
-  createdAt: timestamp("created_at").notNull().$defaultFn(() => new Date()),
-  updatedAt: timestamp("updated_at").notNull().$defaultFn(() => new Date()),
-});
-
-export const chatMessages = pgTable("chat_messages", {
-  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
-  roomId: text("room_id").notNull().references(() => chatRooms.id, { onDelete: "cascade" }),
-  senderName: text("sender_name").notNull(),
-  senderId: text("sender_id"),
-  senderRole: text("sender_role").notNull(),
-  content: text("content").notNull(),
-  hasAttachment: boolean("has_attachment").notNull().default(false),
-  createdAt: timestamp("created_at").notNull().$defaultFn(() => new Date()),
-  isAnswered: boolean("is_answered").notNull().default(false),
-  answeredAt: timestamp("answered_at"),
-});
-
-export const chatAttachments = pgTable("chat_attachments", {
-  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
-  messageId: text("message_id").notNull().references(() => chatMessages.id, { onDelete: "cascade" }),
-  fileName: text("file_name").notNull(),
-  originalName: text("original_name").notNull(),
-  mimeType: text("mime_type").notNull(),
-  size: integer("size").notNull(),
-  filePath: text("file_path").notNull(),
-  uploadedAt: timestamp("uploaded_at").notNull().$defaultFn(() => new Date()),
-});
-
-export const messageVotes = pgTable("message_votes", {
-  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
-  messageId: text("message_id").notNull().references(() => chatMessages.id, { onDelete: "cascade" }),
-  voterId: text("voter_id").notNull(),
-  voteType: text("vote_type").notNull(),
-  votedAt: timestamp("voted_at").notNull().$defaultFn(() => new Date()),
-});
-
 export const students = pgTable("students", {
   id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
   username: text("username").notNull().unique(),

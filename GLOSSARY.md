@@ -85,3 +85,7 @@ _Avoid_: clear all folders, wipe (in code)
 **Seed**:
 The dev-only creation of first-run data: the Folder skeleton for every grade (grade × subject × Homeworks/Assignments/Projects). Reached only through the db:seed script; a classroom that already has folders refuses to be seeded.
 _Avoid_: bootstrap (in code)
+
+## Retired
+
+**Chat**: retired — the chat domain's tables were dropped from the schema (2026-11-15); no term is defined here, the word is simply avoided.

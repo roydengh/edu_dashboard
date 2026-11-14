@@ -20,14 +20,10 @@ describe("resetTables", () => {
   test("wipes every schema table except the keep-list", () => {
     expect(wipedNames()).toEqual([
       "announcements",
-      "chat_attachments",
-      "chat_messages",
-      "chat_rooms",
       "dismissed_announcements",
       "download_logs",
       "files",
       "folders",
-      "message_votes",
       "performance_marks",
       "performance_uploads",
       "shared_files",
@@ -81,11 +77,11 @@ describe("resetClassroomData", () => {
     });
 
     expect(deleted.sort()).toEqual(wipedNames());
-    expect(result.tablesWiped).toBe(19);
+    expect(result.tablesWiped).toBe(15);
     await expect(blobStore.get({ kind: "classroom", name: "worksheet.pdf" })).rejects.toThrow();
     await expect(blobStore.get({ kind: "shared", name: "distribution.pdf" })).rejects.toThrow();
     expect(logs).toEqual([
-      { event: "data_reset", userRole: "system", details: "Reset wiped 19 tables and all Stored file bytes" },
+      { event: "data_reset", userRole: "system", details: "Reset wiped 15 tables and all Stored file bytes" },
     ]);
   });
 
@@ -114,6 +110,6 @@ describe("resetClassroomData", () => {
     expect(order[order.length - 3]).toMatch(/^rows:/);
     expect(order[order.length - 2]).toBe("bytes:clear");
     expect(order[order.length - 1]).toBe("log:data_reset");
-    expect(order.filter((step) => step.startsWith("rows:"))).toHaveLength(19);
+    expect(order.filter((step) => step.startsWith("rows:"))).toHaveLength(15);
   });
 });
