@@ -173,14 +173,19 @@ export async function recordSubmission(
   await db.insert(submissions).values({ assignmentId, studentUsername, fileId });
 }
 
-/** Drop the Submissions belonging to a deleted file row. */
-export async function deleteSubmissionsForFile(fileId: string): Promise<void> {
-  await db.delete(submissions).where(eq(submissions.fileId, fileId));
+// Any handle a db.transaction hands its callback shares the db's surface —
+// deletion helpers accept either so their row-deletes run inside one tx.
+type DbExec = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** Drop the Submissions belonging to a deleted file row. Deletion paths pass
+ * their transaction handle so the rows die with the file. */
+export async function deleteSubmissionsForFile(fileId: string, exec: DbExec = db): Promise<void> {
+  await exec.delete(submissions).where(eq(submissions.fileId, fileId));
 }
 
-/** Drop every Submission of a deleted Assignment. */
-export async function deleteSubmissionsForAssignment(assignmentId: string): Promise<void> {
-  await db.delete(submissions).where(eq(submissions.assignmentId, assignmentId));
+/** Drop every Submission of a deleted Assignment. Same executor rule. */
+export async function deleteSubmissionsForAssignment(assignmentId: string, exec: DbExec = db): Promise<void> {
+  await exec.delete(submissions).where(eq(submissions.assignmentId, assignmentId));
 }
 
 // ---------------------------------------------------------------------------
@@ -285,13 +290,25 @@ export async function classroomFilesWithDownloadCount(folderId: string | null) {
   return result;
 }
 
+/** The row half of removing one file — ledger rows, Submissions, file row in
+ * one transaction, so a failure can never strand download_logs rows pointing
+ * at a deleted file. The rule lives here, once; every files-row deletion goes
+ * through it. */
+async function deleteFileRows(id: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    await tx.delete(downloadLogs).where(eq(downloadLogs.fileId, id));
+    await deleteSubmissionsForFile(id, tx);
+    await tx.delete(files).where(eq(files.id, id));
+  });
+}
+
 export async function deleteFileEntry(id: string): Promise<{ success: boolean; error?: string }> {
   const [file] = await db.select().from(files).where(eq(files.id, id));
   if (!file) return { success: false, error: "File not found" };
 
-  await db.delete(downloadLogs).where(eq(downloadLogs.fileId, id));
-  await deleteSubmissionsForFile(id);
-  await db.delete(files).where(eq(files.id, id));
+  // The ledger dies with the file row: one transaction, so a failure can never
+  // strand download_logs rows pointing at a deleted file.
+  await deleteFileRows(id);
 
   // Ownership rule: a distributed copy is a reference, not the owner — the
   // Stored file belongs to the Assignment and outlives any single copy. Only
@@ -308,6 +325,22 @@ export async function deleteFileEntry(id: string): Promise<{ success: boolean; e
   });
 
   return { success: true };
+}
+
+/** The deleteFolder cascade: every file row in a folder takes its ledger rows
+ * and Submissions with it (deleteFileRows, one transaction per file). Bytes
+ * follow the same ownership rule as deleteFileEntry. */
+export async function deleteFilesInFolder(folderId: string): Promise<void> {
+  const filesInFolder = await db.select().from(files).where(eq(files.folderId, folderId));
+
+  for (const file of filesInFolder) {
+    await deleteFileRows(file.id);
+    // Only the row that owns the Stored file unlinks it; distributed copies
+    // reference the shared blob and must not destroy it for other streams.
+    if (!file.sharedFileId) {
+      await blob.remove({ kind: "classroom", name: file.name });
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -641,13 +674,16 @@ export async function deleteDistributed(sharedFileId: string): Promise<{ success
   const linkedFiles = await db.select().from(files).where(eq(files.sharedFileId, sharedFileId));
   const linkedIds = linkedFiles.map((f) => f.id);
 
-  if (linkedIds.length > 0) {
-    await db.delete(downloadLogs).where(inArray(downloadLogs.fileId, linkedIds));
-    await db.delete(files).where(inArray(files.id, linkedIds));
-  }
-
-  await deleteSubmissionsForAssignment(sharedFileId);
-  await db.delete(sharedFiles).where(eq(sharedFiles.id, sharedFileId));
+  // Rows go in one transaction: every copy's ledger rows, the copies, their
+  // Submissions, and the Assignment row itself.
+  await db.transaction(async (tx) => {
+    if (linkedIds.length > 0) {
+      await tx.delete(downloadLogs).where(inArray(downloadLogs.fileId, linkedIds));
+      await tx.delete(files).where(inArray(files.id, linkedIds));
+    }
+    await deleteSubmissionsForAssignment(sharedFileId, tx);
+    await tx.delete(sharedFiles).where(eq(sharedFiles.id, sharedFileId));
+  });
 
   // The Assignment owns the Stored file: deleting it is the one place the
   // shared blob is removed.

@@ -2,11 +2,10 @@
 
 import { eq, isNull, and } from "drizzle-orm";
 import { db } from "@my-better-t-app/db";
-import { folders, files, downloadLogs } from "@my-better-t-app/db/schema";
+import { folders, files } from "@my-better-t-app/db/schema";
 import { randomUUID } from "crypto";
 import { teacherAction } from "@/lib/identity";
-import { blob } from "@/lib/classroom-blob";
-import { deleteSubmissionsForFile } from "@/lib/classroom-files";
+import { deleteFilesInFolder } from "@/lib/classroom-files";
 import { logActivity } from "@/lib/activity-log";
 
 export async function getFolders(parentId: string | null, grade?: string) {
@@ -70,21 +69,6 @@ export const renameFolder = teacherAction(async (_teacher, id: string, name: str
   await db.update(folders).set({ name, updatedAt: new Date() }).where(eq(folders.id, id));
   return { success: true };
 });
-
-async function deleteFilesInFolder(folderId: string) {
-  const filesInFolder = await db.select().from(files).where(eq(files.folderId, folderId));
-
-  for (const file of filesInFolder) {
-    await db.delete(downloadLogs).where(eq(downloadLogs.fileId, file.id));
-    await deleteSubmissionsForFile(file.id);
-    await db.delete(files).where(eq(files.id, file.id));
-    // Only the row that owns the Stored file unlinks it; distributed copies
-    // reference the shared blob and must not destroy it for other streams.
-    if (!file.sharedFileId) {
-      await blob.remove({ kind: "classroom", name: file.name });
-    }
-  }
-}
 
 export const deleteFolder = teacherAction(async (_teacher, id: string) => {
   const [folder] = await db.select().from(folders).where(eq(folders.id, id));
