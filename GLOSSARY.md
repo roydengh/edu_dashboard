@@ -30,6 +30,10 @@ _Avoid_: session_id, anonymous session, session cookie
 The record of which teacher performed an action, written automatically when the action runs.
 _Avoid_: user id, audit trail
 
+**Event vocabulary**:
+The one registry of activity event types, in lib/activity-utils: each event's label, filter chip, icon, color, and feed sentence derive from a single entry, and its metadata shape is declared once as its payload. Adding an event means adding exactly one entry and one payload row; a type missing either does not compile. Types retired from the registry still render generically so old rows never crash the feed.
+_Avoid_: event list, event enum, event type union (in prose)
+
 ### Files & assignments
 
 **Distributed file**:
