@@ -22,10 +22,6 @@ export async function getFolders(parentId: string | null, grade?: string) {
   return db.select().from(folders).where(eq(folders.parentId, parentId)).orderBy(folders.name);
 }
 
-export async function getAllFolders() {
-  return db.select().from(folders).orderBy(folders.name);
-}
-
 export const createFolder = teacherAction(async (_teacher, name: string, parentId: string | null, grade?: string) => {
   const id = randomUUID();
 

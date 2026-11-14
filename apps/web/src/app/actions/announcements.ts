@@ -68,10 +68,6 @@ export async function getAnnouncements(grade?: string): Promise<Announcement[]> 
   return allAnnouncements.filter((a) => !dismissedSet.has(a.id));
 }
 
-export async function getAllAnnouncements(): Promise<Announcement[]> {
-  return db.select().from(announcements).orderBy(announcements.createdAt);
-}
-
 export const createAnnouncement = teacherAction(async (_teacher, data: CreateAnnouncementData) => {
   if (!data.teacherName?.trim()) {
     return { success: false, error: "Teacher name is required" };

@@ -13,12 +13,10 @@ import {
 import {
   assignmentForFolder,
   assignmentSubmissions,
-  classroomFiles,
   classroomFilesWithDownloadCount,
   deleteDistributed,
   deleteFileEntry,
   distributedFiles,
-  distribute,
   gradesForDistribution,
   streamsWithSubject,
   studentFiles,
@@ -50,10 +48,6 @@ export const getSubFoldersForSubject = teacherQuery(
 // Distribution + Assignment lifecycle (teacher)
 // ---------------------------------------------------------------------------
 
-export const distributeFile = teacherAction(
-  async (_teacher, ...args: Parameters<typeof distribute>) => distribute(...args),
-);
-
 export const getDistributedFiles = teacherQuery((_teacher, grade?: string) => distributedFiles(grade), []);
 
 export const deleteDistributedFile = teacherAction((_teacher, sharedFileId: string) => deleteDistributed(sharedFileId));
@@ -67,8 +61,6 @@ export const reopenAssignmentAction = teacherAction((_teacher, assignmentId: str
 // ---------------------------------------------------------------------------
 // Classroom files (teacher)
 // ---------------------------------------------------------------------------
-
-export const getFiles = teacherQuery((_teacher, folderId: string | null) => classroomFiles(folderId), []);
 
 export const getFilesWithSubmissionCount = teacherQuery(
   (_teacher, folderId: string | null) => classroomFilesWithDownloadCount(folderId),

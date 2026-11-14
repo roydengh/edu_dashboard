@@ -18,10 +18,6 @@ export const getTeacherFolders = teacherQuery(
   [],
 );
 
-export const getAllTeacherFolders = teacherQuery(async () => {
-  return db.select().from(teacherFolders).orderBy(teacherFolders.name);
-}, []);
-
 export const createTeacherFolder = teacherAction(async (_teacher, name: string, parentId?: string | null, description?: string) => {
   if (!name.trim()) return { success: false, error: "Name is required" };
 

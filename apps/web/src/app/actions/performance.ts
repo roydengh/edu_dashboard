@@ -384,21 +384,3 @@ export const getCSVTemplate = teacherQuery(async (_teacher, grade: string, strea
 
   return columns.join(",");
 }, "");
-
-export const getUploadHistory = teacherQuery(
-  async (_teacher, grade?: string, stream?: string, term?: string): Promise<PerformanceUpload[]> => {
-    let query = db.select().from(performanceUploads).orderBy(desc(performanceUploads.createdAt)).$dynamic();
-
-    const conditions = [];
-    if (grade) conditions.push(eq(performanceUploads.grade, grade));
-    if (stream) conditions.push(eq(performanceUploads.stream, stream));
-    if (term) conditions.push(eq(performanceUploads.term, term));
-
-    if (conditions.length > 0) {
-      query = query.where(and(...conditions));
-    }
-
-    return query.limit(50) as Promise<PerformanceUpload[]>;
-  },
-  [],
-);
