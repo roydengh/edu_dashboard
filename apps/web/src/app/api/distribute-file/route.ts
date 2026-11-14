@@ -1,15 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { randomUUID } from "crypto";
-import { writeFile, mkdir } from "fs/promises";
-import { join } from "path";
-import { copyFile } from "fs/promises";
 import { getCurrentTeacher } from "@/lib/identity";
-import { distributeFile } from "@/app/actions/sharedFiles";
-import { db } from "@my-better-t-app/db";
-import { teacherFiles } from "@my-better-t-app/db/schema";
-import { eq } from "drizzle-orm";
-import { TEACHER_UPLOAD_POLICY, validateUpload } from "@/lib/classroom-files";
+import { TEACHER_UPLOAD_POLICY, distribute, mintStoredName, validateUpload } from "@/lib/classroom-files";
+import { blob } from "@/lib/classroom-blob";
 
+// Thin adapter: multipart parsing + auth + status mapping. Storage (blob
+// put/copy) and the distribution itself live in the classroom-files module.
 export async function POST(request: NextRequest) {
   try {
     const teacher = await getCurrentTeacher();
@@ -32,11 +27,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Grade and subject are required" }, { status: 400 });
     }
 
-    let physicalFileName: string;
-    let originalName: string;
-    let mimeType: string;
-    let size: number;
-    let fileTags: string | undefined;
+    let input: Parameters<typeof distribute>[0];
 
     if (sourceType === "upload") {
       const file = formData.get("file") as File | null;
@@ -52,21 +43,16 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "Invalid file type" }, { status: 415 });
       }
 
-      const ext = file.name.split(".").pop() || "";
-      const storedName = `${randomUUID()}.${ext}`;
-      const uploadsDir = join(process.cwd(), "uploads", "shared");
+      const storedName = mintStoredName(file.name);
+      await blob.put({ kind: "shared", name: storedName }, Buffer.from(await file.arrayBuffer()));
 
-      await mkdir(uploadsDir, { recursive: true });
-
-      const bytes = await file.arrayBuffer();
-      const buffer = Buffer.from(bytes);
-      await writeFile(join(uploadsDir, storedName), buffer);
-
-      physicalFileName = `shared/${storedName}`;
-      originalName = file.name;
-      mimeType = file.type || "application/octet-stream";
-      size = file.size;
-      fileTags = clientTags;
+      input = {
+        sourceType: "upload",
+        physicalName: storedName,
+        originalName: file.name,
+        mimeType: file.type || "application/octet-stream",
+        size: file.size,
+      };
     } else if (sourceType === "myfiles") {
       const sourceFileId = formData.get("sourceFileId") as string;
       const sourceFileName = formData.get("sourceFileName") as string;
@@ -78,43 +64,30 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "Source file information is required" }, { status: 400 });
       }
 
-      const [teacherFile] = await db.select().from(teacherFiles).where(eq(teacherFiles.id, sourceFileId));
-      if (teacherFile?.tags) {
-        fileTags = teacherFile.tags;
-      } else if (clientTags) {
-        fileTags = clientTags;
-      }
+      const storedName = mintStoredName(sourceOriginalName);
+      await blob.copy({ kind: "teacher", name: sourceFileName }, { kind: "shared", name: storedName });
 
-      const ext = sourceOriginalName.split(".").pop() || "";
-      const storedName = `${randomUUID()}.${ext}`;
-      const uploadsDir = join(process.cwd(), "uploads", "shared");
-
-      await mkdir(uploadsDir, { recursive: true });
-
-      const sourcePath = join(process.cwd(), "uploads", "teacher", sourceFileName);
-      await copyFile(sourcePath, join(uploadsDir, storedName));
-
-      physicalFileName = `shared/${storedName}`;
-      originalName = sourceOriginalName;
-      mimeType = sourceMimeType;
-      size = sourceFileSize;
+      input = {
+        sourceType: "myfiles",
+        sourceFileId,
+        physicalName: storedName,
+        originalName: sourceOriginalName,
+        mimeType: sourceMimeType,
+        size: sourceFileSize,
+      };
     } else {
       return NextResponse.json({ error: "Invalid source type" }, { status: 400 });
     }
 
-    const result = await distributeFile(
-      physicalFileName,
-      originalName,
-      mimeType,
-      size,
+    const result = await distribute(input, {
       grade,
       subject,
       description,
       subFolder,
-      fileTags,
+      tags: clientTags,
       category,
       dueDate,
-    );
+    });
 
     if (!result.success) {
       return NextResponse.json({ error: result.error }, { status: 400 });

@@ -334,3 +334,47 @@ export function teacherQuery<A extends unknown[], R>(
     return runTeacherQuery(teacher, handler, args, fallback);
   };
 }
+
+// Student-facing wrappers — same one error shape, same attribution context.
+
+export async function runStudentAction<A extends unknown[], R>(
+  student: StudentIdentity | null,
+  handler: (student: StudentIdentity, ...args: A) => Promise<R>,
+  args: A,
+): Promise<R & MutationResult> {
+  if (!student) {
+    return { success: false, error: "Unauthorized" } as R & MutationResult;
+  }
+  return runAs({ kind: "student", student }, () => handler(student, ...args)) as Promise<
+    R & MutationResult
+  >;
+}
+
+export async function runStudentQuery<A extends unknown[], R>(
+  student: StudentIdentity | null,
+  handler: (student: StudentIdentity, ...args: A) => Promise<R>,
+  args: A,
+  fallback: R,
+): Promise<R> {
+  if (!student) return fallback;
+  return runAs({ kind: "student", student }, () => handler(student, ...args));
+}
+
+export function studentAction<A extends unknown[], R>(
+  handler: (student: StudentIdentity, ...args: A) => Promise<R>,
+): (...args: A) => Promise<R & MutationResult> {
+  return async (...args: A) => {
+    const student = await getCurrentStudent();
+    return runStudentAction(student, handler, args);
+  };
+}
+
+export function studentQuery<A extends unknown[], R>(
+  handler: (student: StudentIdentity, ...args: A) => Promise<R>,
+  fallback: R,
+): (...args: A) => Promise<R> {
+  return async (...args: A) => {
+    const student = await getCurrentStudent();
+    return runStudentQuery(student, handler, args, fallback);
+  };
+}

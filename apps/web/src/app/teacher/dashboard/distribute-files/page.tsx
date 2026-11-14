@@ -26,7 +26,7 @@ import {
   getSubFoldersForSubject,
   type StreamInfo,
   type DistributedFile,
-} from "@/app/actions/sharedFiles";
+} from "@/app/actions/classroom-files";
 import { MyFilesSelector } from "./components/MyFilesSelector";
 import { DistributionPreview } from "./components/DistributionPreview";
 

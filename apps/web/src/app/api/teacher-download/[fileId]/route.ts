@@ -1,11 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
-import { db } from "@my-better-t-app/db";
-import { teacherFiles } from "@my-better-t-app/db/schema";
 import { getCurrentTeacher } from "@/lib/identity";
-import { readFile } from "fs/promises";
-import { join } from "path";
+import { getTeacherFileForDownload, readStoredFile } from "@/lib/classroom-files";
 
+// Thin adapter: teacher auth + binary streaming.
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ fileId: string }> },
@@ -18,24 +15,19 @@ export async function GET(
 
     const { fileId } = await params;
 
-    const [file] = await db.select().from(teacherFiles).where(eq(teacherFiles.id, fileId));
+    const file = await getTeacherFileForDownload(fileId);
     if (!file) {
       return NextResponse.json({ error: "File not found" }, { status: 404 });
     }
 
-    const uploadsDir = join(process.cwd(), "uploads", "teacher");
-    const filePath = join(uploadsDir, file.name);
-
-    let fileBuffer: Buffer;
+    let bytes: Buffer;
     try {
-      fileBuffer = await readFile(filePath);
+      bytes = await readStoredFile(file.blobRef);
     } catch {
       return NextResponse.json({ error: "File not found on disk" }, { status: 404 });
     }
 
-    const body = new Uint8Array(fileBuffer);
-
-    return new NextResponse(body, {
+    return new NextResponse(new Uint8Array(bytes), {
       status: 200,
       headers: {
         "Content-Type": file.mimeType,

@@ -1,6 +1,6 @@
 "use client";
 
-import type { StreamInfo } from "@/app/actions/sharedFiles";
+import type { StreamInfo } from "@/app/actions/classroom-files";
 import { Users, FileIcon, AlertTriangle } from "lucide-react";
 
 interface DistributionPreviewProps {

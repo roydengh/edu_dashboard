@@ -1,12 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
-import { db } from "@my-better-t-app/db";
-import { files } from "@my-better-t-app/db/schema";
-import { checkAndRecordDownload } from "@/app/actions/files";
 import { getIdentity } from "@/lib/identity";
-import { readFile } from "fs/promises";
-import { join } from "path";
+import { claimDownload, getFileForDownload, readStoredFile } from "@/lib/classroom-files";
 
+// Thin adapter: identity checks + binary streaming. Lookup, download-once
+// tracking, and storage resolution live in the classroom-files module.
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ fileId: string }> },
@@ -14,7 +11,7 @@ export async function GET(
   try {
     const { fileId } = await params;
 
-    const [file] = await db.select().from(files).where(eq(files.id, fileId));
+    const file = await getFileForDownload(fileId);
     if (!file) {
       return NextResponse.json({ error: "File not found" }, { status: 404 });
     }
@@ -27,27 +24,22 @@ export async function GET(
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
-    const { allowed, reason } = await checkAndRecordDownload(fileId);
-    if (!allowed) {
+    const claim = await claimDownload(fileId);
+    if (!claim.allowed) {
       return NextResponse.json(
-        { error: "Already downloaded this session", reason },
+        { error: "Already downloaded this session", reason: claim.reason },
         { status: 429 },
       );
     }
 
-    const uploadsDir = join(process.cwd(), "uploads");
-    const filePath = join(uploadsDir, file.name);
-
-    let fileBuffer: Buffer;
+    let bytes: Buffer;
     try {
-      fileBuffer = await readFile(filePath);
+      bytes = await readStoredFile(file.blobRef);
     } catch {
       return NextResponse.json({ error: "File not found on disk" }, { status: 404 });
     }
 
-    const body = new Uint8Array(fileBuffer);
-
-    return new NextResponse(body, {
+    return new NextResponse(new Uint8Array(bytes), {
       status: 200,
       headers: {
         "Content-Type": file.mimeType,

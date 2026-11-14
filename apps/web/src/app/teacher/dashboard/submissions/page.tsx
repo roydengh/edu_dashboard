@@ -31,10 +31,12 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import {
+  closeAssignmentAction,
   getAssignmentSubmissions,
+  reopenAssignmentAction,
   type AssignmentSubmission,
   type SubmissionStream,
-} from "@/app/actions/sharedFiles";
+} from "@/app/actions/classroom-files";
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   Beaker,
@@ -161,6 +163,24 @@ export default function SubmissionsPage() {
     }
     setLoading(false);
   }, []);
+
+  async function toggleClosed(assignment: AssignmentSubmission) {
+    const confirmed = confirm(
+      assignment.closed
+        ? "Reopen this assignment for submissions?"
+        : "Close this assignment? Students will no longer be able to submit."
+    );
+    if (!confirmed) return;
+    const result = assignment.closed
+      ? await reopenAssignmentAction(assignment.sharedFileId)
+      : await closeAssignmentAction(assignment.sharedFileId);
+    if (result.success) {
+      toast.success(assignment.closed ? "Assignment reopened" : "Assignment closed");
+      loadData();
+    } else {
+      toast.error(result.error ?? "Something went wrong");
+    }
+  }
 
   useEffect(() => {
     loadData();
@@ -384,6 +404,14 @@ export default function SubmissionsPage() {
                       </div>
                       <span className="text-xs text-muted-foreground tabular-nums">{overallPct}%</span>
                     </div>
+                    <Button
+                      variant={assignment.closed ? "outline" : "destructive"}
+                      size="sm"
+                      className="mt-2 min-h-[36px]"
+                      onClick={() => toggleClosed(assignment)}
+                    >
+                      {assignment.closed ? "Reopen" : "Close"}
+                    </Button>
                   </div>
                 </div>
               </CardHeader>

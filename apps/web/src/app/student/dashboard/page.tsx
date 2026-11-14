@@ -18,12 +18,11 @@ import {
 import { FolderIcon, FileIcon, ArrowLeft, Upload, Download, LogOut, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { getFolders } from "@/app/actions/folders";
-import { getFilesForStudent } from "@/app/actions/files";
 import { seedIfEmpty } from "@/app/actions/seed";
 import { getStreams, type StreamWithSubjects } from "@/app/actions/streams";
 import { getAnnouncements, dismissAnnouncement, type Announcement } from "@/app/actions/announcements";
 import { getStudentSession, logoutStudent } from "@/app/actions/auth";
-import { checkFolderAssignmentStatus, type FolderAssignmentStatus } from "@/app/actions/sharedFiles";
+import { getAssignmentForFolder, getStudentFiles, type FolderAssignmentStatus } from "@/app/actions/classroom-files";
 import { AnnouncementBanner } from "@/components/announcement-banner";
 
 type Folder = { id: string; name: string; parentId: string | null; grade: string; createdAt: Date; updatedAt: Date };
@@ -84,8 +83,8 @@ export default function StudentDashboardPage() {
     try {
       const [folderList, fileList, status] = await Promise.all([
         getFolders(folderId, session.grade),
-        getFilesForStudent(folderId, session.username),
-        folderId ? checkFolderAssignmentStatus(folderId) : Promise.resolve(null),
+        getStudentFiles(folderId),
+        folderId ? getAssignmentForFolder(folderId) : Promise.resolve(null),
       ]);
       setFolders(folderList as Folder[]);
       setFiles(fileList as FileItem[]);

@@ -47,7 +47,7 @@ import {
 import {
   getFilesWithSubmissionCount,
   deleteFile,
-} from "@/app/actions/files";
+} from "@/app/actions/classroom-files";
 import { clearAllFolders } from "@/app/actions/seed";
 import {
   getStreams,
@@ -58,7 +58,7 @@ import {
 import { getGradeStatistics, type GradeStatistics } from "@/app/actions/grades";
 
 type Folder = { id: string; name: string; parentId: string | null; grade: string; createdAt: Date; updatedAt: Date };
-type FileWithCount = { id: string; name: string; originalName: string; mimeType: string; size: number; folderId: string | null; uploadedBy: string | null; description: string | null; createdAt: Date; submissionCount: number };
+type FileWithCount = { id: string; name: string; originalName: string; mimeType: string; size: number; folderId: string | null; uploadedBy: string | null; description: string | null; createdAt: Date; downloadCount: number };
 
 export default function StudentFilesPage() {
   const searchParams = useSearchParams();
