@@ -17,11 +17,25 @@
   text-align: center;
 }
 
+.report-card .report-header .report-school {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #111827;
+}
+
 .report-card .report-header .report-title {
   font-size: 1.125rem;
   font-weight: 700;
   letter-spacing: -0.025em;
   color: #111827;
+}
+
+.report-card .report-header .report-school-footer {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: #6b7280;
 }
 
 .report-card .report-info {

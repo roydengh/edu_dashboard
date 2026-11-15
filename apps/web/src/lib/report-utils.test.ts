@@ -7,6 +7,7 @@ import {
   buildStudentReports,
   getAchievementLevel,
 } from "./report-utils";
+import { SCHOOL } from "./school";
 
 function row(
   username: string,
@@ -129,6 +130,14 @@ describe("buildStudentReports", () => {
     expect(alice.stream).toBe("A");
     expect(alice.term).toBe("1");
     expect(alice.generatedAt).toBe("2026/02/15");
+  });
+
+  test("carries the school details on every card", () => {
+    const { reports } = buildStudentReports("10", "A", "1", PERF_DATA, undefined, NOW);
+    expect(reports).not.toHaveLength(0);
+    for (const report of reports) {
+      expect(report.school).toEqual(SCHOOL);
+    }
   });
 
   test("a student missing a stream subject gets it excluded", () => {

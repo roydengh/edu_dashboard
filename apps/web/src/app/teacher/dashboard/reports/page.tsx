@@ -40,7 +40,11 @@ function ReportCard({ report, selectedTerm }: { report: StudentReport; selectedT
   return (
     <div className="report-card">
       <div className="report-header">
+        <p className="report-school">{report.school.name}</p>
         <h2 className="report-title">Academic Performance Report</h2>
+        {report.school.footer && (
+          <p className="report-school-footer">{report.school.footer}</p>
+        )}
       </div>
 
       <div className="report-info">

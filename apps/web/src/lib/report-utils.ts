@@ -1,5 +1,6 @@
 import type { StudentPerformanceRow } from "@/app/actions/performance";
 import { GRADES, TERMS } from "./academic";
+import { SCHOOL, type SchoolDetails } from "./school";
 
 export type AchievementLevel = {
   level: number;
@@ -49,6 +50,7 @@ export type StudentReport = {
   grade: string;
   stream: string;
   term: string;
+  school: SchoolDetails;
   subjects: SubjectReportEntry[];
   overallAverage: number | null;
   overallAchievementLevel: number | null;
@@ -106,6 +108,7 @@ export function buildStudentReports(
       grade,
       stream,
       term,
+      school: SCHOOL,
       subjects: subjectEntries,
       overallAverage: student.overallAverage,
       overallAchievementLevel: getAchievementLevel(student.overallAverage),
