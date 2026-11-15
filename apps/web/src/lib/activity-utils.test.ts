@@ -39,6 +39,7 @@ describe("event registry", () => {
       "submission:files",
       "upload:files",
       "download:files",
+      "submissions_bulk_downloaded:files",
       "file_distributed:files",
       "file_deleted:files",
       "distributed_file_deleted:files",

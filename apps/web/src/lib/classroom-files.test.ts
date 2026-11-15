@@ -14,6 +14,9 @@ import {
   sharedFiles,
   submissions,
   activityLogs,
+  streams,
+  streamSubjects,
+  students,
 } from "@my-better-t-app/db/schema";
 import {
   CLASSROOM_UPLOAD_POLICY,
@@ -24,6 +27,7 @@ import {
   deleteFileEntry,
   deleteDistributed,
   deleteFilesInFolder,
+  latestSubmissionsForDownload,
 } from "./classroom-files";
 
 describe("validateUpload", () => {
@@ -255,5 +259,151 @@ describeDb("deletion takes its download_logs rows with it", () => {
       await db.select().from(downloadLogs).where(inArray(downloadLogs.fileId, [fileA, fileB])),
     ).toHaveLength(0);
     expect(await db.select().from(submissions).where(inArray(submissions.fileId, [fileA, fileB]))).toHaveLength(0);
+  });
+});
+
+// Pins the bulk-download set resolution (issue #3): the route reads only this
+// seam, so stream scoping, the latest-submission-per-student rule, and the
+// not-found reasons must all hold here — and no download_logs row may ever be
+// written by a read that never calls claimDownload.
+describeDb("latestSubmissionsForDownload (bulk zip set)", () => {
+  const BULK_PREFIX = "zz-bulk-download-test-";
+
+  afterAll(async () => {
+    await db.delete(submissions).where(like(submissions.studentUsername, `${BULK_PREFIX}%`));
+    await db.delete(files).where(like(files.originalName, `${BULK_PREFIX}%`));
+    await db.delete(students).where(like(students.username, `${BULK_PREFIX}%`));
+    await db.delete(streamSubjects).where(
+      inArray(streamSubjects.streamId, (await db.select({ id: streams.id }).from(streams).where(like(streams.name, `${BULK_PREFIX}%`))).map((s) => s.id)),
+    );
+    await db.delete(streams).where(like(streams.name, `${BULK_PREFIX}%`));
+    await db.delete(sharedFiles).where(like(sharedFiles.originalName, `${BULK_PREFIX}%`));
+  });
+
+  // One Assignment ("Mathematics", Grade 10) over two streams, each with its
+  // students; submissions land as file rows owned by the submitting student.
+  const assignmentId = `${BULK_PREFIX}tracker`;
+  const streamAId = `${BULK_PREFIX}stream-a`;
+  const streamBId = `${BULK_PREFIX}stream-b`;
+  const userA = `${BULK_PREFIX}ana`;
+  const userB = `${BULK_PREFIX}ben`;
+
+  async function seedScenario() {
+    await db.insert(sharedFiles).values({
+      id: assignmentId,
+      name: `${BULK_PREFIX}stored-tracker`,
+      originalName: `${BULK_PREFIX}assignment.pdf`,
+      mimeType: "application/pdf",
+      size: 1,
+      grade: "10",
+      subject: `${BULK_PREFIX}subject`,
+      category: "Assignments",
+      dueDate: new Date("2026-12-01"),
+      createdAt: new Date(),
+    });
+    for (const [id, key] of [[streamAId, "A"], [streamBId, "B"]] as const) {
+      await db.insert(streams).values({
+        id,
+        key,
+        name: `${BULK_PREFIX}${key}`,
+        icon: "Beaker",
+        grade: "10",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+      await db.insert(streamSubjects).values({ id: randomUUID(), streamId: id, subjectName: `${BULK_PREFIX}subject` });
+    }
+    for (const [username, number, stream] of [
+      [userA, `${BULK_PREFIX}AN1`, "A"],
+      [userB, `${BULK_PREFIX}BN1`, "B"],
+    ] as const) {
+      await db.insert(students).values({
+        id: randomUUID(),
+        username,
+        studentNumber: number,
+        grade: "10",
+        stream,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+    }
+  }
+
+  const insertSubmission = async (username: string, originalName: string, submittedAt: Date) => {
+    const fileId = randomUUID();
+    await db.insert(files).values({
+      id: fileId,
+      name: `${BULK_PREFIX}stored-${fileId}`,
+      originalName,
+      mimeType: "application/pdf",
+      size: 1,
+      folderId: null,
+      uploadedBy: username,
+    });
+    await db.insert(submissions).values({
+      id: randomUUID(),
+      assignmentId,
+      studentUsername: username,
+      fileId,
+      submittedAt,
+    });
+    return fileId;
+  };
+
+  test("resolves every stream's submitted students when scoped to all", async () => {
+    await seedScenario();
+    await insertSubmission(userA, `${BULK_PREFIX}ana-work.pdf`, new Date("2026-11-01T10:00:00Z"));
+    await insertSubmission(userB, `${BULK_PREFIX}ben-work.pdf`, new Date("2026-11-01T11:00:00Z"));
+
+    const result = await latestSubmissionsForDownload(assignmentId, "all");
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.fileName).toBe(`${BULK_PREFIX}assignment.pdf`);
+    expect(result.submissions).toHaveLength(2);
+    expect(result.submissions.map((s) => s.studentUsername).sort()).toEqual([userA, userB].sort());
+    for (const entry of result.submissions) {
+      expect(entry.blobRef).toEqual({ kind: "classroom", name: expect.stringContaining(BULK_PREFIX) });
+      expect(entry.originalName.endsWith(".pdf")).toBe(true);
+    }
+  });
+
+  test("scoping to one stream excludes the other streams' submissions", async () => {
+    const result = await latestSubmissionsForDownload(assignmentId, "A");
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.submissions).toHaveLength(1);
+    expect(result.submissions[0].studentUsername).toBe(userA);
+  });
+
+  test("a re-upload keeps only the latest Submission per student", async () => {
+    await insertSubmission(userA, `${BULK_PREFIX}ana-old.pdf`, new Date("2026-11-02T10:00:00Z"));
+    await insertSubmission(userA, `${BULK_PREFIX}ana-new.pdf`, new Date("2026-11-03T10:00:00Z"));
+
+    const result = await latestSubmissionsForDownload(assignmentId, "all");
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const ana = result.submissions.filter((s) => s.studentUsername === userA);
+    expect(ana).toHaveLength(1);
+    expect(ana[0].originalName).toBe(`${BULK_PREFIX}ana-new.pdf`);
+  });
+
+  test("an unknown assignment and an off-subject stream are rejected", async () => {
+    expect(await latestSubmissionsForDownload(`${BULK_PREFIX}missing`, "all")).toEqual({
+      ok: false,
+      reason: "assignment_not_found",
+    });
+    // Stream B exists for the grade but the Assignment is scoped by subject —
+    // a stream key that no stream of this Assignment carries is not found.
+    expect(await latestSubmissionsForDownload(assignmentId, "Z")).toEqual({ ok: false, reason: "stream_not_found" });
+  });
+
+  test("the bulk read never touches the download ledger", async () => {
+    const before = await db.select().from(downloadLogs);
+    await latestSubmissionsForDownload(assignmentId, "all");
+    const after = await db.select().from(downloadLogs);
+    expect(after.length).toBe(before.length);
   });
 });

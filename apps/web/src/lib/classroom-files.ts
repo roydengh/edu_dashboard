@@ -913,6 +913,13 @@ export async function assignmentForFolder(folderId: string | null): Promise<Fold
   };
 }
 
+/** The Assignment id gating a classroom folder — the id the bulk download
+ * route consumes — or null when the folder carries no Assignment. Same
+ * resolution the student gate and submitWork use. */
+export async function assignmentIdForFolder(folderId: string | null): Promise<string | null> {
+  return (await folderAssignment(folderId))?.id ?? null;
+}
+
 /** Manual close: the one persisted transition of the Assignment lifecycle. */
 export async function closeAssignment(assignmentId: string): Promise<{ success: boolean; error?: string }> {
   const [assignment] = await db.select().from(sharedFiles).where(eq(sharedFiles.id, assignmentId));
@@ -1012,4 +1019,75 @@ export async function claimDownload(fileId: string): Promise<{ allowed: boolean;
   }
 
   return { allowed: true, reason: null };
+}
+
+// ---------------------------------------------------------------------------
+// Teacher bulk export — the submission set behind the download-combined zip.
+// A teacher export must not consume students' download-once claims, so this
+// resolution never calls claimDownload and never writes download_logs rows;
+// it reads rows and Stored-file refs only.
+// ---------------------------------------------------------------------------
+
+export type SubmissionForDownload = {
+  studentUsername: string;
+  originalName: string;
+  blobRef: BlobRef;
+};
+
+export type BulkDownloadSet =
+  | { ok: true; fileName: string; grade: string; subject: string; submissions: SubmissionForDownload[] }
+  | { ok: false; reason: "assignment_not_found" | "stream_not_found" };
+
+/** Resolve the zip set for one Assignment (`assignmentId` is the shared_files
+ * row id recordSubmission writes into submissions.assignment_id — the route's
+ * trackerId param), scoped to one stream key or "all". Stream scope and
+ * enrollment come from assignmentSubmissions — one source of truth for which
+ * streams carry the subject; on a re-upload only the student's latest
+ * Submission enters the set. */
+export async function latestSubmissionsForDownload(
+  assignmentId: string,
+  streamKey: string,
+): Promise<BulkDownloadSet> {
+  const assignment = (await assignmentSubmissions()).find((a) => a.sharedFileId === assignmentId);
+  if (!assignment) return { ok: false, reason: "assignment_not_found" };
+
+  const scopedStreams =
+    streamKey === "all" ? assignment.streams : assignment.streams.filter((s) => s.streamKey === streamKey);
+  if (scopedStreams.length === 0) return { ok: false, reason: "stream_not_found" };
+
+  const usernames = new Set(
+    scopedStreams.flatMap((s) => s.students.filter((st) => st.submitted).map((st) => st.username)),
+  );
+
+  // Newest row first, so the first hit per student is their latest Submission.
+  const rows = await db
+    .select()
+    .from(submissions)
+    .where(eq(submissions.assignmentId, assignmentId))
+    .orderBy(desc(submissions.submittedAt));
+
+  const latest = new Map<string, string>();
+  for (const row of rows) {
+    if (!usernames.has(row.studentUsername) || latest.has(row.studentUsername)) continue;
+    latest.set(row.studentUsername, row.fileId);
+  }
+
+  const entries: SubmissionForDownload[] = [];
+  for (const [username, fileId] of latest) {
+    const file = await getFileForDownload(fileId);
+    if (!file) continue;
+    entries.push({
+      studentUsername: username,
+      originalName: file.originalName,
+      blobRef: file.blobRef,
+    });
+  }
+
+  return {
+    ok: true,
+    fileName: assignment.fileName,
+    grade: assignment.grade,
+    subject: assignment.subject,
+    submissions: entries,
+  };
 }

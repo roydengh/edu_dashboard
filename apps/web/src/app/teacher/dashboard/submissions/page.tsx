@@ -28,6 +28,7 @@ import {
   Tag,
   Lock,
   CheckCircle,
+  Download,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -79,7 +80,7 @@ function ProgressBar({ value, max }: { value: number; max: number }) {
   );
 }
 
-function StreamRow({ stream }: { stream: SubmissionStream }) {
+function StreamRow({ stream, assignmentId }: { stream: SubmissionStream; assignmentId: string }) {
   const [expanded, setExpanded] = useState(false);
   const Icon = ICON_MAP[stream.streamIcon] ?? Beaker;
   const iconColor = ICON_COLOR_MAP[stream.streamIcon] ?? "text-emerald-400";
@@ -94,33 +95,49 @@ function StreamRow({ stream }: { stream: SubmissionStream }) {
 
   return (
     <div className="border rounded-xl overflow-hidden">
-      <button
-        onClick={() => setExpanded(!expanded)}
-        className="flex items-center gap-3 w-full p-3 hover:bg-accent/50 transition-colors text-left"
-      >
-        {expanded ? (
-          <ChevronDown className="size-4 text-muted-foreground shrink-0" />
-        ) : (
-          <ChevronRight className="size-4 text-muted-foreground shrink-0" />
-        )}
-        <Icon className={`size-4 ${iconColor} shrink-0`} />
-        <span className="font-medium text-sm flex-1">
-          Stream {stream.streamKey} — {stream.streamName}
-        </span>
-        <span className="text-sm tabular-nums">
-          <span className="font-semibold">{stream.submittedCount}</span>
-          <span className="text-muted-foreground">/{stream.totalStudents}</span>
-        </span>
-        <div className="flex items-center gap-2 w-32">
-          <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
-            <div
-              className={`h-full ${barColor} rounded-full transition-all duration-300`}
-              style={{ width: `${pct}%` }}
-            />
+      <div className="flex items-center">
+        <button
+          onClick={() => setExpanded(!expanded)}
+          className="flex items-center gap-3 flex-1 min-w-0 p-3 hover:bg-accent/50 transition-colors text-left"
+        >
+          {expanded ? (
+            <ChevronDown className="size-4 text-muted-foreground shrink-0" />
+          ) : (
+            <ChevronRight className="size-4 text-muted-foreground shrink-0" />
+          )}
+          <Icon className={`size-4 ${iconColor} shrink-0`} />
+          <span className="font-medium text-sm flex-1">
+            Stream {stream.streamKey} — {stream.streamName}
+          </span>
+          <span className="text-sm tabular-nums">
+            <span className="font-semibold">{stream.submittedCount}</span>
+            <span className="text-muted-foreground">/{stream.totalStudents}</span>
+          </span>
+          <div className="flex items-center gap-2 w-32">
+            <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
+              <div
+                className={`h-full ${barColor} rounded-full transition-all duration-300`}
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+            <span className="text-xs text-muted-foreground tabular-nums w-10 text-right">{pct}%</span>
           </div>
-          <span className="text-xs text-muted-foreground tabular-nums w-10 text-right">{pct}%</span>
-        </div>
-      </button>
+        </button>
+        <a
+          href={`/api/download-combined/${assignmentId}/${stream.streamKey}`}
+          className="shrink-0 pr-3"
+          title={stream.submittedCount === 0 ? "No submissions to download yet" : `Download Stream ${stream.streamKey} submissions`}
+          onClick={(e) => stream.submittedCount === 0 && e.preventDefault()}
+        >
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className={stream.submittedCount === 0 ? "opacity-40" : ""}
+          >
+            <Download className="size-3.5" />
+          </Button>
+        </a>
+      </div>
 
       {expanded && (
         <div className="border-t px-4 py-3 bg-muted/30">
@@ -404,21 +421,36 @@ export default function SubmissionsPage() {
                       </div>
                       <span className="text-xs text-muted-foreground tabular-nums">{overallPct}%</span>
                     </div>
-                    <Button
-                      variant={assignment.closed ? "outline" : "destructive"}
-                      size="sm"
-                      className="mt-2 min-h-[36px]"
-                      onClick={() => toggleClosed(assignment)}
-                    >
-                      {assignment.closed ? "Reopen" : "Close"}
-                    </Button>
+                    <div className="flex items-center gap-2 mt-2">
+                      <a
+                        href={`/api/download-combined/${assignment.sharedFileId}/all`}
+                        title={assignmentSubmitted === 0 ? "No submissions to download yet" : "Download all submissions as a zip"}
+                        onClick={(e) => assignmentSubmitted === 0 && e.preventDefault()}
+                      >
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className={`min-h-[36px] ${assignmentSubmitted === 0 ? "opacity-40" : ""}`}
+                        >
+                          <Download className="size-3.5" /> Download all
+                        </Button>
+                      </a>
+                      <Button
+                        variant={assignment.closed ? "outline" : "destructive"}
+                        size="sm"
+                        className="min-h-[36px]"
+                        onClick={() => toggleClosed(assignment)}
+                      >
+                        {assignment.closed ? "Reopen" : "Close"}
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </CardHeader>
 
               <div className="px-6 pb-4 space-y-2">
                 {assignment.streams.map((stream) => (
-                  <StreamRow key={stream.streamKey} stream={stream} />
+                  <StreamRow key={stream.streamKey} stream={stream} assignmentId={assignment.sharedFileId} />
                 ))}
 
                 {assignment.streams.length === 0 && (

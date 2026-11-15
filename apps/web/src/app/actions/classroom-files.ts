@@ -13,6 +13,7 @@ import {
 import {
   assignmentForFolder,
   assignmentSubmissions,
+  assignmentIdForFolder,
   classroomFilesWithDownloadCount,
   deleteDistributed,
   deleteFileEntry,
@@ -53,6 +54,11 @@ export const getDistributedFiles = teacherQuery((_teacher, grade?: string) => di
 export const deleteDistributedFile = teacherAction((_teacher, sharedFileId: string) => deleteDistributed(sharedFileId));
 
 export const getAssignmentSubmissions = teacherQuery(() => assignmentSubmissions(), []);
+
+export const getAssignmentIdForFolder = teacherQuery(
+  (_teacher, folderId: string | null) => assignmentIdForFolder(folderId),
+  null,
+);
 
 export const closeAssignmentAction = teacherAction((_teacher, assignmentId: string) => closeAssignment(assignmentId));
 

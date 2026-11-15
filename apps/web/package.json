@@ -13,6 +13,7 @@
   "dependencies": {
     "@my-better-t-app/env": "workspace:*",
     "@my-better-t-app/ui": "workspace:*",
+    "archiver": "catalog:",
     "babel-plugin-react-compiler": "^1.0.0",
     "dotenv": "catalog:",
     "drizzle-orm": "catalog:",
@@ -28,6 +29,7 @@
   "devDependencies": {
     "@my-better-t-app/config": "workspace:*",
     "@tailwindcss/postcss": "^4.1.18",
+    "@types/archiver": "^7.0.0",
     "@types/bun": "^1.4.4",
     "@types/node": "^20",
     "@types/react": "catalog:",

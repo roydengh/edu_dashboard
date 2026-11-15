@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 import {
   Upload,
   Download,
+  Archive,
   FolderPlus,
   FolderX,
   Trash2,
@@ -44,6 +45,12 @@ import type { LucideIcon } from "lucide-react";
 export interface EventPayloads {
   submission: { fileId: string; fileName: string; filePath?: string | null };
   download: { fileId: string; fileName: string };
+  submissions_bulk_downloaded: {
+    sharedFileId: string;
+    fileName: string;
+    streamKey?: string | null;
+    fileCount?: number;
+  };
   upload: { fileId: string; fileName: string; filePath?: string | null };
   folder_created: { folderId: string; folderName: string; parentId?: string | null; parentName?: string | null };
   folder_deleted: { folderId: string; folderName: string; parentId?: string | null };
@@ -159,6 +166,7 @@ export interface ParsedMetadata {
   deletedCount?: number | null;
   deletedReferences?: number | null;
   distributedCount?: number | null;
+  fileCount?: number | null;
   term?: string | null;
   details?: string | null;
   grade?: string | null;
@@ -308,6 +316,25 @@ export const ENTRIES = {
     describe: (activity, meta) => (
       <>
         <Em>{activity.userId || "A student"}</Em> downloaded <Em>{meta.fileName}</Em>
+      </>
+    ),
+  },
+  submissions_bulk_downloaded: {
+    label: "Submissions downloaded",
+    filterLabel: "Bulk downloads",
+    filterable: true,
+    group: "files",
+    icon: Archive,
+    color: "blue",
+    describe: (activity, meta) => (
+      <>
+        <Em>{activity.userId || "Teacher"}</Em> downloaded <Em>{meta.fileCount ?? "all"}</Em> submission
+        {meta.fileCount === 1 ? "" : "s"} for <Em>{meta.fileName}</Em>
+        {meta.streamKey ? (
+          <> — Stream <Em>{meta.streamKey}</Em></>
+        ) : (
+          <> — all streams</>
+        )}
       </>
     ),
   },

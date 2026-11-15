@@ -46,6 +46,7 @@ import {
 } from "@/app/actions/folders";
 import {
   getFilesWithSubmissionCount,
+  getAssignmentIdForFolder,
   deleteFile,
 } from "@/app/actions/classroom-files";
 import {
@@ -72,6 +73,9 @@ export default function ClassroomFilesPage() {
   const [folders, setFolders] = useState<Folder[]>([]);
   const [files, setFiles] = useState<FileWithCount[]>([]);
   const [loading, setLoading] = useState(false);
+  // The Assignment gating the open folder, if any — the bulk-zip entry point
+  // for the submissions the teacher is looking at.
+  const [assignmentId, setAssignmentId] = useState<string | null>(null);
 
   const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
     Beaker,
@@ -159,6 +163,14 @@ export default function ClassroomFilesPage() {
       loadContent(currentFolderId);
     }
   }, [currentFolderId, loadContent, selectedGrade, selectedStream]);
+
+  useEffect(() => {
+    if (!currentFolderId) {
+      setAssignmentId(null);
+      return;
+    }
+    getAssignmentIdForFolder(currentFolderId).then(setAssignmentId);
+  }, [currentFolderId]);
 
   function navigateToFolder(folder: Folder) {
     setCurrentFolderId(folder.id);
@@ -440,6 +452,13 @@ export default function ClassroomFilesPage() {
             </div>
             <div className="flex items-center gap-2">
               <input ref={fileInputRef} type="file" className="hidden" onChange={handleUpload} />
+              {assignmentId && (
+                <a href={`/api/download-combined/${assignmentId}/all`} title="Download all submissions for this assignment as a zip">
+                  <Button variant="outline" size="sm" className="min-h-[44px] cursor-pointer">
+                    <Download className="size-4" /> Download submissions
+                  </Button>
+                </a>
+              )}
               <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} className="min-h-[44px] cursor-pointer">
                 <Upload className="size-4" /> Upload
               </Button>
