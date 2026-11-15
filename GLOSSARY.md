@@ -18,6 +18,10 @@ _Avoid_: class, section, group
 A school subject attached to Streams of a Grade; the middle level of the folder skeleton (grade × subject × Homeworks/Assignments/Projects). The canonical list is the SUBJECTS constant in lib/academic.
 _Avoid_: course, learning area
 
+**Term**:
+One of the four school terms — "1", "2", "3", "4" — that Performance data and Report cards are keyed by. Its whitelist lives in lib/academic beside Grade and Subject.
+_Avoid_: semester, quarter, trimester
+
 ### People
 
 **Teacher**:
@@ -38,6 +42,12 @@ _Avoid_: cookie, login (login is the act; session is the grant)
 An anonymous per-browser identifier that remembers one-time interactions (announcement dismissal, download tracking) without a sign-in.
 _Avoid_: session_id, anonymous session, session cookie
 
+### Announcements
+
+**Announcement**:
+A broadcast a Teacher writes for Students — title, content, optional target Grade, a priority, and an optional expiry; an expired announcement disappears everywhere. Dismissing one records it against the browser's Device session, so it stays hidden on that device only. The announcements tables live in the schema; the actions in actions/announcements.
+_Avoid_: notice, bulletin, broadcast (as a noun in code)
+
 ### Activity
 
 **Attribution**:
@@ -53,6 +63,10 @@ _Avoid_: event list, event enum, event type union (in prose)
 **Classroom files**:
 The records that live in the classroom folder tree — teacher material and student work, whatever folder they sit in. The teacher's classroom-files page browses them all; a student sees only their own work plus teacher material.
 _Avoid_: student files
+
+**My Files**:
+A Teacher's personal file store — its own folders and file rows (teacher_folders, teacher_files in the schema; actions/teacherFiles), deliberately outside the Classroom files tree and invisible to Students. Uploads here run under the Teacher upload policy, and a My Files pick can become the source of a Distributed file.
+_Avoid_: private files, personal drive
 
 **Distributed file**:
 A file a teacher has made available to a grade and subject through a distribution. Stored once, no matter how many places it surfaces.
@@ -70,7 +84,23 @@ _Avoid_: student file, uploaded file
 The bytes behind any file record, kept in the app's file storage. Where those bytes live is the storage module's concern, never the caller's.
 _Avoid_: upload path, uploads folder (in code)
 
+**File record**:
+The row behind a file — name, mime type, size, folder placement — in one of the file tables (files, shared_files, teacher_files). It points at its Stored file's bytes in the blob store (lib/classroom-blob); the record that wrote the bytes owns them, so deleting a reference never removes a blob it doesn't own.
+_Avoid_: file entry, file metadata
+
+**Upload policy**:
+The one gate every upload passes: a shared MIME whitelist plus a named size limit per context — Classroom uploads cap at 50 MB, My Files and shared distributions at 100 MB. The policies are named constants in lib/classroom-files; routes only map a rejection reason to a status.
+_Avoid_: file validation, upload rules, size check
+
+**Download-once tracking**:
+The rule that a Student may claim one download of a given file per browser: the first download writes the file against the Device session in download_logs (claimDownload in lib/classroom-files), and a later claim is refused. Teacher bulk exports sit outside it — they never consume claims and never write rows.
+_Avoid_: one-time download (in code), download limit
+
 ### Reports
+
+**Performance data**:
+The marks behind Report cards — per student and subject, assignment/test/exam marks and the subject average, uploaded by a Teacher as one batch per Grade, Stream, and Term. Its tables (performance_uploads, performance_marks, written through actions/performance) are the sole data source a Report card reads.
+_Avoid_: marks, scores, grades (Grade is a year)
 
 **Report card**:
 The printable per-student card a teacher generates: learner and school details, one row per subject with the term's marks and NSC achievement level, overall average and level, and the generation date. Assembled from performance marks for a grade, stream, and term.
